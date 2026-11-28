@@ -27,6 +27,7 @@ The wizard is still the easy way; start there unless you want the details.
 | Linux desktop with Proton | `steamos`, or the bare build under `umu-run` | Direct3D 11 (DXVK) | XAudio2 (FAudio) | Controller and keyboard | Plays; this is the tested Linux route (GE-Proton 11). Window resize does not reach the game there; fullscreen does. |
 | macOS (Apple silicon) | `macos` (`.dmg`) | Metal | SDL2 (CoreAudio) | Controller (SDL GameController) and keyboard | Plays with sound and saves. |
 | Windows x86-64 | `windows` (a setup program) | Direct3D 11 | XAudio2 | Controller (XInput) and keyboard | Plays with sound and saves; the golden scenarios are checked against reference frames on native Windows too. |
+| Steam Deck, or an x86-64 Linux with glibc 2.31+ and Vulkan (testing) | `linux` (the native build, no Proton) | Direct3D 11 over Vulkan (DXVK-native) | SDL3 | Controller and keyboard | Testing; the attract run matches the reference frames; not in the wizard yet. Shader presets work as on Windows, except that in Steam's Game Mode they draw at the game's 640x480 and gamescope scales the result, so CRT presets show moiré there; `RECOMP_PRESENT_SURFACE=window` in `config/launch.env` draws them at the window's size instead. The keyboard is on by default, as on Windows; `RECOMP_KEYBOARD=0` in `config/launch.env` turns it off. |
 
 The game runs at 30 frames per second and 4:3, as on the Xbox. Widescreen
 is opt-in (Hor+, see [Options](#options)); at 4:3 a wide window or screen is
@@ -177,10 +178,12 @@ takes `KEY=value` lines for any `RECOMP_*` variable.
 | Fullscreen | `present.fullscreen` | `RECOMP_PRESENT_FULLSCREEN` | `false`, `true` | Opens the window borderless fullscreen (no mode change). |
 | Scaling filter | `present.filter` | `RECOMP_PRESENT_FILTER` | `"nearest"`, `"linear"`, `"integer"` | How the 4:3 frame fills the window: letterboxed nearest, letterboxed bilinear, or the largest whole multiple that fits, centred. |
 | Frame pacing | `present.pacing` | `RECOMP_PRESENT_PACING` | `"sleep"`, `"spin"` | `sleep` lets the game's frame wait sleep until the next vblank: less heat and battery, the same frames; the default on every non-Windows build (macOS). `spin` is the console-original timing, where the wait holds a CPU core as it did on the Xbox; the default on Windows and on a Deck, since native Windows stalled some file reads at `sleep`. Either works on every build. |
-| Shader | `present.shader` | `RECOMP_PRESENT_SHADER` | `"none"`, `"crt-lottes"`, `"crt-lottes-fast"`, `"crt-hyllian"`, `"fsr"`, a `.slangp` path | A CRT look (shadow mask, scanlines) on the final picture, run by librashader on Metal and Direct3D 11; `fsr` is AMD's upscaler instead. Also on the menu's Shaders page, with the preset's settings (`present.shader_params`). Nothing extra to install: on Windows the bundle ships a build that needs no Visual C++ runtime or D3DX9. Without the library the game says so in its log and looks stock. |
+| Shader | `present.shader` | `RECOMP_PRESENT_SHADER` | `"none"`, `"crt-lottes"`, `"crt-lottes-fast"`, `"crt-hyllian"`, `"fsr"`, a `.slangp` path | A CRT look (shadow mask, scanlines) on the final picture, run by librashader on Metal and Direct3D 11 (native Linux too, over DXVK-native); `fsr` is AMD's upscaler instead. Also on the menu's Shaders page, with the preset's settings (`present.shader_params`). Nothing extra to install: on Windows the bundle ships a build that needs no Visual C++ runtime or D3DX9. Without the library the game says so in its log and looks stock. |
 | Shader profile | `present.profile` | `RECOMP_PRESENT_PROFILE` | `"none"`, a profile name | A chain of up to 8 shaders with their settings, built and saved on the menu's Shaders page (*Add shader*, then Save) as `config/shader-profiles/<name>.toml`, for example `fsr` then `crt-lottes`. When set it wins over `present.shader`. |
 | Present surface | `present.surface` | `RECOMP_PRESENT_SURFACE` | `"auto"`, `"window"`, `"internal"` | `internal` hands the compositor the frame at its own size to scale (gamescope's FSR on a Deck needs it, at `scale = 1`); `window` draws at the window's size. `auto` picks `internal` under the SteamOS launcher in gamescope, `window` elsewhere. |
-| HUD texture pack | `textures.pack` | `RECOMP_TEXTURES_PACK` | none, a path | Your own 4x HUD and font pack, see [below](#hud-texture-pack). A relative path is taken from the executable's folder. |
+| Texture pack | `textures.pack` | `RECOMP_TEXTURES_PACK` | none, a file name, a path | Your own pack (4x HUD and font, world textures), see [below](#hud-texture-pack). Pick it on the menu's Pack page. A bare file name is looked for in the `textures` folder beside your `config` folder, then in the one beside the executable; another relative path is taken from the executable's folder. |
+| Pack art, font, text, world | `textures.art`, `textures.font`, `textures.text`, `textures.world` | `RECOMP_TEXTURES_ART`, `RECOMP_TEXTURES_FONT`, `RECOMP_TEXTURES_TEXT`, `RECOMP_TEXTURES_WORLD` | `"on"`, `"off"` | With a pack loaded, `off` draws the game's own HUD pieces, glyphs, text images or world textures for that kind. |
+| Hide tile repeats | `textures.detile` | `RECOMP_TEXTURES_DETILE` | `"off"`, `"on"` | Off by default, even with a pack that marks tiles. With `on`, the ground textures a pack marks (rock, sand, grass) are blended so their repeat stops showing. |
 | Bloom | `fx.glow`, `fx.glow_intensity` | `RECOMP_GLOW`, `RECOMP_GLOW_INTENSITY` | `"on"`/`"off"`; `1.0` (0.0 to 2.0) | Turns the game's bloom (screen glow) pass off, or scales it. |
 | Free camera | `camera.free` and `camera.free_*` | `RECOMP_CAMERA_FREE` and `RECOMP_CAMERA_FREE_*` | `"off"`, `"on"` | F6 (or Guide+Y, or Back+R3 held 0.4 s) starts and stops a camera you fly anywhere in the stage while Blinx stands still: left stick moves, right stick or mouse looks, RT/X up, LT/Y down, White fast, Black slow. F7 hides the HUD, End stops the world, Home goes back to the game's camera. Speed, look and mouse sensitivity, the fast and slow multipliers and both inverts are on the menu's Mods page and in `config.default.toml`; the keys are under `[input.actions]`. Metal and Direct3D 11; see [below](#free-camera). |
 | In-game menu | `menu.enabled` | `RECOMP_MENU` | `true`, `false` | On by default. F10 (or Guide+A, an Elite's P1, or Back+L3 held 0.4 s) opens a menu over the game to change these options while it runs, rebind the host actions and turn mods on or off; Save keeps only what you changed in `config/config.toml`. The game keeps running behind it and sees no input. |
@@ -272,8 +275,21 @@ with it:
 ```
 
 `--hud-pack` turns the pack on in the bundle's `config.default.toml`, so
-it is on after a first install and after an upgrade alike. For the stock
-HUD, put this in your `config/config.toml`:
+it is on after a first install and after an upgrade alike.
+
+To turn a pack on from the game instead, put the `.pack` file in a
+`textures` folder beside your `config` folder (or beside the executable),
+open the menu (F10), go to the Pack page and pick the file on the *Pack*
+row. With no pack loaded, the page's *Packs folder* row shows the full
+path of that folder. It loads at once, with no restart; Save keeps it for the next start.
+A file in that folder is never loaded on its own: until you pick it, the
+game stays stock. The page then shows the file, the pack's version, a row
+for each kind it holds (*Pack art*, *Pack font*, *Pack text*, *Pack world*),
+*Hide tile repeats* when the pack marks tiles (off until you turn it on),
+and *Use the pack*, which turns the pack off for this session only, to
+compare. Pick *none* to drop it. For the stock HUD with a bundle made with
+`--hud-pack`, pick *none* and Save, or put this in your
+`config/config.toml`:
 
 ```toml
 [textures]

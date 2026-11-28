@@ -1,0 +1,20 @@
+# xbr-export: pad 1
+# xbr-pad: game = "blinx2"
+# xbr-pad: title_id = "4d530065"
+# xbr-pad: title = "BLiNX 2"
+# xbr-pad: name = "stage-select"
+# xbr-pad: kind = "setup"
+# xbr-pad: origin = "session"
+# xbr-pad: clock = "poll"
+# xbr-pad: requires = ["mods.debug_menu.enable"]
+# xbr-pad: start_point = "the title's PRESS START"
+# xbr-pad: notes = "Opens the debug menu and picks 1P_MISSION(NORMAL), so the stage select is up: pick a stage, and the recording starts there."
+#
+# A setup the Recordings page ships (pad-recording-ui R6, task 3.4). Play
+# it from the title's PRESS START: the debug_menu mod opens its menu only
+# there (any other screen gets a toast and nothing). The menu opens on
+# 1P_MISSION(NORMAL); A on it opens SELECT A STAGE, and the setup ends with
+# the stage cursor on the first row, before any stage loads.
+g0:!debug_menu.open
+g45:a:4
+g120:@end

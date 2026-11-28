@@ -12,3 +12,20 @@ schema = 1
 # pattern names those 16 hashes and nothing else.
 [rule."*kage*"]
 edges = "clamp"
+
+# Text, the font and HUD art (openspec change pack-text-mips). The
+# game draws them minified: the 4x font at about 0.81 of its entry at render
+# scale 2, HUD art at 0.5, the cursor at 0.75, the radar at about 0.79. With
+# no chain the entry aliases there. `guest` chains each down to its guest's
+# size (3 levels at 4x and 3x, 2 at 2x), each level half the scale of the one
+# above, so the font's slot edges stay on every level's texel grid (the
+# font_gap guard in game.toml); the runtime blends the levels half a level
+# sharp.
+[class.font]
+mips = "guest"
+
+[class.ui]
+mips = "guest"
+
+[class.text]
+mips = "guest"

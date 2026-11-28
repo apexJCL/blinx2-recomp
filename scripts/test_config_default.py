@@ -4,9 +4,10 @@ the hud mod's switch and the movie fill.
 
 The shipped default names menu.open, and the highest file that names an
 action decides all of its bindings (the toolkit's docs/runtime/config.md,
-"Host actions"). So the list must repeat the toolkit's own three defaults
-and add the Back+L3 chord for hosts that never pass Guide on (the Xbox Game
-Bar on Windows, Steam under Proton). The menu ships on (the user,
+"Host actions"). So the list must be the toolkit's four defaults, Back+L3
+among them for hosts that never pass Guide on (SteamOS, the Xbox Game Bar
+on Windows, Steam under Proton): the same line every game ships, written
+out for a build on a toolkit from before Back+L3 was a default. The menu ships on (the user,
 2026-10-27: closed, it changes no frame or input) and the stats strip off;
 the goldens pin both off (analysis/golden/golden.json).
 
@@ -74,7 +75,8 @@ def test_action_keys_are_not_the_games():
     # (enhance_input.c reserved_use). The actions must not share a key
     # either: the free camera's F6 (and guide+y and back+right_thumb@400),
     # F7, End and Home, which the camera.free descriptor in
-    # src/free_camera.c owns, included.
+    # src/free_camera.c owns, and the pad recordings' F1, F2 and F5
+    # (pad-recording-ui R3), included.
     cfg = _load()
     inp = cfg["input"]
     used = {"f11": "the toolkit's fullscreen hotkey"}
@@ -88,6 +90,7 @@ def test_action_keys_are_not_the_games():
         ("menu.open", actions["menu"]["open"]),
         ("overlay.stats", actions["overlay"]["stats"]),
     ]
+    checked += [(f"padrec.{a}", v) for a, v in actions["padrec"].items()]
     checked += [(f"camera.free.{a}", v) for a, v in actions["camera"]["free"].items()]
     assert {n for n, _ in checked} >= {
         "camera.free.toggle",
@@ -202,7 +205,13 @@ def test_toolkit_defaults_are_kept():
         m = re.search(r"menu_open\[\]\s*=\s*\{([^}]*)\}", f.read())
     assert m, "menu_open[] not found in enhance_actions.c"
     tk_defaults = re.findall(r'"([^"]+)"', m.group(1))
-    assert tk_defaults == TOOLKIT_MENU_OPEN, "the toolkit's menu.open defaults changed"
+    # The shipped line replaces the defaults whole, so it must keep every
+    # one: the old three, or the four since the toolkit took Back+L3 in
+    #. Either toolkit passes, so a game pinned at either builds.
+    assert tk_defaults in (TOOLKIT_MENU_OPEN, TOOLKIT_MENU_OPEN + [CHORD])
+    shipped = _load()["input"]["actions"]["menu"]["open"]
+    missing = [b for b in tk_defaults if b not in shipped]
+    assert not missing, f"menu.open drops the toolkit's {missing}"
 
 
 def test_toolkit_reads_the_shipped_keys():
@@ -216,6 +225,18 @@ def test_toolkit_reads_the_shipped_keys():
     assert 'arm_key("menu.enabled"' in src
     assert 'arm_key("overlay.stats"' in src
     assert 'enhance_action_register("overlay.stats"' in src
+    for name in PADREC_DEFAULTS:
+        assert f'enhance_action_register("{name}"' in src
+
+
+# The pad recordings' actions (pad-recording-ui R3): the toolkit's own
+# defaults, listed so a player sees them and can move them.
+PADREC_DEFAULTS = {"padrec.record": "F1", "padrec.play": "F2", "padrec.stop": "F5"}
+
+
+def test_padrec_actions_listed_with_the_toolkit_defaults():
+    actions = _load()["input"]["actions"]["padrec"]
+    assert {f"padrec.{k}": v for k, v in actions.items()} == PADREC_DEFAULTS
 
 
 if __name__ == "__main__":

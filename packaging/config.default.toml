@@ -57,6 +57,10 @@ surface = "auto"          # "auto": the frame-sized surface goes to gamescope fo
                           # it to scale when the SteamOS launcher says it runs
                           # there (Steam's FSR needs scale = 1 on a Deck);
                           # "window" (the old behaviour) or "internal"
+vsync = "stock"           # "on": each frame waits for the display (no tearing,
+                          # up to a frame more latency); "off": it does not;
+                          # "stock" keeps the renderer's own (Direct3D 11 off,
+                          # the others on). Also on the menu's Render page
 # shader = "none"         # a CRT look on Metal and Direct3D 11: "crt-lottes",
                           # "crt-lottes-fast", "crt-hyllian", "fsr" (an
                           # upscaler), or a .slangp path; "none" is stock.
@@ -84,8 +88,9 @@ enabled = true            # the in-game menu over the game: F10, Guide+A or
                           # Buttons > R4 > Keyboard > F10). The game keeps
                           # running behind it and gets no input. Save writes
                           # only what you changed to config/config.toml.
-                          # false: no menu; with the strip off too, no
-                          # binding under [input.actions] is read
+                          # false (the toolkit's default): no menu; with the
+                          # strip off too, no binding under [input.actions]
+                          # is read
 
 [overlay]
 stats = false             # the stats strip in the window's top right corner (fps,
@@ -245,12 +250,21 @@ back = "Backspace"
 # under [input.actions] in config/config.toml: it replaces this line whole.
 # Reference: the toolkit's docs/runtime/config.md, "Host actions".
 menu.open = ["F10", "guide+a", "paddle1", "back+left_thumb@400"]
-                            # the toolkit's three, plus Back+L3 held 0.4 s for
-                            # hosts that never pass Guide on (the Xbox Game Bar
-                            # on Windows, Steam under Proton). The game ignores
-                            # a lone Back or L3 press in play (Back acts only
-                            # in menus)
-overlay.stats = "F3"        # toggles the stats strip; no key of the game's
+                            # the toolkit's defaults, written out for a build on
+                            # a toolkit from before Back+L3 was one of them.
+                            # Back+L3 is for hosts that never pass Guide on
+                            # (SteamOS, the Xbox Game Bar on Windows, Steam
+                            # under Proton). A lone Back or L3 press reaches
+                            # the game, and so does the first of the two until
+                            # the second is down; while both are down the game
+                            # sees neither, and held 0.4 s they open the menu
+overlay.stats = "F3"        # toggles the stats strip; no key of the game's.
+                            # A toolkit default, written out for a build on a
+                            # toolkit from before F3 was one
+padrec.record = "F1"        # start and stop a pad recording (the menu's
+                            # Recordings page lists them; needs the menu on)
+padrec.play = "F2"          # play the recording picked there, or the last one
+padrec.stop = "F5"          # stop a recording or its playback
 camera.free.toggle = ["F6", "guide+y", "back+right_thumb@400"]
                             # start and stop the free camera when [camera]
                             # free is on; the game reads neither F6 nor

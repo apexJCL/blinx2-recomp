@@ -581,14 +581,16 @@ Two files, so the tracked one never carries an owner's machine:
   `template`, `binary`, `model` and `overrides` are local-only, and a tracked
   one is refused before anything runs, with a message naming the local file.
   A cloned repo's config must not be able to run a program. A preset stays
-  selectable from here by name, since its template ships in the CLI.
+  selectable from here by name, since its template ships in the CLI. A service's `api` and `scales`
+  are tracked; its ComfyUI `workflow`, `load_node` and `save_node` are local-only, like `url`, since
+  the workflow says what runs on the owner's machine.
 - `config/enhance-textures.local.toml`, **untracked** (gitignored by
   `xbr new`'s template and each game's `.gitignore`, which `layout.report`
   checks; cat has the lines, and the others gain them before their CLI pin
   moves, tasks 3.9; the export refuses it):
   per upscaler the `template`, `binary`, program `path`, `model`, model
   directory, `overrides`, service `url`,
-  `token_env`, `allow_plain_http`, `gpu` (ncnn), `device` (torch). The GUI writes the two files
+  `token_env`, `allow_plain_http`, `workflow`, `load_node`, `save_node`, `gpu` (ncnn), `device` (torch). The GUI writes the two files
   from one form and says which key goes where; `build` merges them
   (local over tracked) and records in `textures-pack.toml` only the
   identities (sha256, version, `info`), never the paths or URLs.
@@ -1191,6 +1193,70 @@ upscalers only, `--preset all --jobs 8 --dump ...` for the six scenes, on the Ma
   is proven on BLiNX 2 only.
 - Not measured: an external upscaler (none on this Mac), the pack in a running
   game (phase 7), `enhance serve` (phase 4).
+
+## Measured (external upscalers on a GPU, 2026-11-07)
+
+The first real runs of a command preset and of the torch plugin, on the Windows
+PC: an NVIDIA GeForce RTX 2060 (6 GB, driver 610.88), 16 cores, 34 GB of RAM.
+Both runs used the same input, the `world` class of the inventory:
+4,543 entries, 97.31 guest Mtexel, built at 3x (875.79 output Mtexel), `--jobs
+6`, with every other class skipped. CLI 0ecd763 (branch `chore/texture-gpu-run`
+off 480181e), through `blinx2 bench buildhost run` under the PC lock.
+
+| | ncnn preset | torch plugin |
+|---|---|---|
+| tool | realesrgan-ncnn-vulkan v0.2.5.0 (20220424 Windows bundle) | xbr-upscale-torch 0.1.0, contract 1.0, torch 2.6.0+cu124, spandrel 0.4.1, CUDA, fp32 |
+| model | `realesrgan-x4plus` (4x only, so the build shrinks 4x to 3x) | `realesr-general-x4v3` (RealESRGAN Compact, native 4x) |
+| build | 2,648 s | 2,129 s |
+| per texture | 0.58 s (1.72 textures/s) | 0.47 s (2.13 textures/s) |
+| upscale lane | 20.74 s/Mtexel, about 2,018 s | 4.29 s/Mtexel, about 418 s |
+| pack | 686.3 MB, sha256 `ecb9b6fd181c` | 686.3 MB, sha256 `a3a3d1167c67` |
+| `reproducible_scope` | `none` | `none` (the plugin's word on CUDA) |
+
+- The finishing steps cost the same for both (seconds per guest Mtexel, CPU over
+  6 jobs): the shrink to scale 71 to 72, BC1 28 to 29, the mip chain 9, alpha
+  split 9, BC3 6. The torch build is bound by that CPU pool, since its lane is
+  idle 80% of the time. The ncnn lane is 76% of its build: one process per batch
+  of 64, a folder of PNGs each way, and the 4x model run at full size.
+- `compare --class world` on 4 samples gave ncnn 16.97, torch 4.40 and lanczos
+  25.52 s/Mtexel, with every tool repeatable over its two runs on this GPU. The
+  build overwrites compare's row in `timings.json` and the other way round, and
+  compare's rate includes start-up on four textures.
+- The tracker item's whole-game torch build (all classes) recorded the torch lane at 19.6
+  s/Mtexel. Built alone, the world class runs at 4.3: in the whole-game build
+  the lane waited on the finishing pool behind 3,707 text entries.
+- The records are correct for both runs: the tool's sha256, licence and model,
+  `reproducible = false`, and 3,978 entries `wrap_defaulted`, as in the tracker item. The
+  ncnn record has an empty `tool_version`, because the tool has no `--version`.
+  It also named the model but not its bytes. From 71f2444 the record keeps
+  `model_files`, the sha256 of each model file the build hashed. The torch
+  record's `versions` was a Python repr in a string. From 0ecd763 it is a TOML
+  table: `versions = {"spandrel" = "0.4.1", "torch" = "2.6.0+cu124"}`.
+- `backend` checked only `PATH`, so it said both configured tools were "not
+  installed". `backend --config FILE` (bd2cb17) checks each tool the config
+  names. On this PC it prints `ncnn found (path in the local file, preset
+  realesrgan-ncnn-vulkan), 2 model file(s) of realesrgan-x4plus, native 4x`.
+- `backend install torch`: torch 2.6.0 and torchvision 0.21.0 have cp312
+  wheels on the cu126 index (win_amd64) and the rocm6.2.4 index (manylinux).
+  torch 2.6.0 has no cp314 wheel anywhere, and `uv tool install` takes the
+  newest Python it finds, so every line now pins `--python 3.12` (bd2cb17).
+  The torchenv on this PC was installed from cu124. Driver 610 runs cu126 as
+  well, which has not been tried. The lines name `@v0.22.0`, which is plugin
+  contract 1.0. `denoise` needs 1.1, and the lines fix themselves at the next
+  release tag.
+- Quality, at 3x on the compare samples (ncnn x4plus, torch general-x4v3,
+  lanczos):
+  - `r09s03/i_b2_yuka001r09`, a tread plate: x4plus flattens the plate into
+    smooth painted bars and loses the scratches. general-x4v3 keeps the
+    scratches and the shading, with crisper edges. Lanczos is soft.
+  - `r09s03/h_b2_tf_kabe0000`, a riveted wall: x4plus wipes out the grime and
+    the vertical streaks. general-x4v3 keeps them.
+  - `p_b2_boss01_all1`, an organic boss skin: x4plus gives oil-paint blobs and
+    loses the fine detail. general-x4v3 keeps the detail with light haloing.
+  - `z_p2_slc_a004`, hard stripes: x4plus and general-x4v3 are both clean.
+  - x4plus is trained for heavy degradation and denoises hard. For BLiNX 2's
+    world textures it is the worse choice, and it is also 4.8 times slower on
+    the lane. On a GPU, general-x4v3 through the plugin is the better pick.
 
 ## Decided (the user, 2026-10-18)
 

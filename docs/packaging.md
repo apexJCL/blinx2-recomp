@@ -8,6 +8,7 @@
 | `windows` | `dist/BLiNX2-<v>-windows/` (a setup program with `game_files\` beside it) | `%LOCALAPPDATA%\Programs\BLiNX2` | `%LOCALAPPDATA%\BLiNX2\{hdd,config,logs}` |
 | `steamos` | `dist/BLiNX2-<v>-steamos.tar` | `~/Games/BLiNX2` (Linux gaming PC, runs under Proton) | `~/Games/BLiNX2/{hdd,config,logs}` |
 | `macos` | `dist/BLiNX2-<v>.dmg` | `/Applications/BLiNX2.app` | `~/Library/Application Support/BLiNX2/{hdd,config,logs}` |
+| `linux` | `dist/BLiNX2-<v>-linux.tar` (testing) | where you unpack it (native Linux build, no Proton) | the unpacked folder's `{hdd,config,logs}`, or `$BLINX2_ROOT` |
 
 **A bundle is private.** It contains your own copy of BLiNX 2 and code
 generated from it. It is for your own machines only: never share, upload or
@@ -80,11 +81,16 @@ The command route below is the same build, by hand.
 The build machine can be macOS, Linux or Windows. Each can package these
 targets:
 
-| Build host | windows | steamos | macos |
-|---|---|---|---|
-| macOS (Apple silicon) | yes (`brew install makensis`) | yes | yes |
-| Linux x86-64 or aarch64 | yes (distribution `makensis`) | yes | no |
-| Windows x86-64 or arm64 | yes (`setup` fetches NSIS) | yes | no |
+| Build host | windows | steamos | macos | linux |
+|---|---|---|---|---|
+| macOS (Apple silicon) | yes (`brew install makensis`) | yes | yes | yes (Docker, once) |
+| Linux x86-64 or aarch64 | yes (distribution `makensis`) | yes | no | yes (Docker, once) |
+| Windows x86-64 or arm64 | yes (`setup` fetches NSIS) | yes | no | no |
+
+The linux target cross-builds against the Steam Runtime 3.0 (sniper)
+sysroot. Its first build makes that sysroot and vkd3d-shader in Docker
+(`docker build --output`); after that Docker is not needed.
+`./blinx2 doctor` shows both.
 
 ### Prerequisites
 
@@ -146,7 +152,7 @@ On macOS and Linux run `./blinx2`; on Windows run `blinx2` (the
 ```sh
 ./blinx2                    # package for this computer: macos on a Mac,
                             # steamos on Linux, windows on Windows
-./blinx2 package windows    # or steamos, or macos (macos needs a Mac)
+./blinx2 package windows    # or steamos, macos (needs a Mac) or linux
 ./blinx2 doctor             # what this host has and which targets it can package
 ```
 
@@ -313,6 +319,28 @@ the Wine prefix (`~/Games/BLiNX2/prefix`), which takes a few minutes. A
 zenity or kdialog window says so (in Game Mode, also a notification) and
 closes when the game starts; `LAUNCH_NOTICE=0` in `config/launch.env` turns
 it off. The prefix holds nothing of yours and is recreated if deleted.
+
+## 4b. Native Linux (linux, testing)
+
+The linux bundle is the native Linux build: Direct3D 11 over Vulkan through
+DXVK-native, with no Proton, Wine or umu. It runs on a Steam Deck with stock
+SteamOS and on an x86-64 Linux with glibc 2.31 or newer and a Vulkan driver.
+It is a folder that runs where you unpack it; there is no installer yet.
+
+```sh
+tar -xf BLiNX2-<v>-linux.tar
+cd BLiNX2-<v>-linux
+./launch.sh
+```
+
+`lib/` holds the libraries it brings: DXVK, vkd3d-shader (LGPL-2.1; its
+exact source is named in `LICENSES/BUNDLED-LIBRARIES.md`), and SDL3,
+libepoxy and OpenSSL 1.1 from the Steam Runtime. `package` reads every
+library in the folder and refuses one with no licence on record or a
+GPL-only one. Saves, settings and logs go in the folder unless
+`BLINX2_ROOT` names another. To start it from Game Mode, add `launch.sh`
+as a non-Steam game with no compatibility tool forced. The steamos bundle
+stays the one to install for play until the native one is the default.
 
 ## 5. macOS
 

@@ -7,6 +7,7 @@ when no CLI is found, and the tests skip.
   import xbr_cli
   cli = xbr_cli.load()     # cli.lib is package/lib.py, configured
   xbr_cli.game_name()      # game.toml's [game] name, on any Python
+  xbr_cli.game_toml_str("cli", "commit")
 """
 
 import os
@@ -31,20 +32,25 @@ def cli_dir():
     return None
 
 
-def game_name():
-    """game.toml's [game] name, read as the bootstrap reads its lines
-    (standard library, any Python 3)."""
+def game_toml_str(section, key):
+    """A plain string value from game.toml, read line by line as the
+    bootstrap reads it (standard library, any Python 3); None when absent."""
     cur = None
     with open(os.path.join(ROOT, "game.toml"), encoding="utf-8") as f:
         for raw in f:
             line = raw.strip()
             if line.startswith("["):
                 cur = line.strip("[]").strip()
-            elif cur == "game":
-                m = re.match(r'^name\s*=\s*"([^"\\]*)"', line)
+            elif cur == section:
+                m = re.match(r'^%s\s*=\s*"([^"\\]*)"' % re.escape(key), line)
                 if m:
                     return m.group(1)
     return None
+
+
+def game_name():
+    """game.toml's [game] name."""
+    return game_toml_str("game", "name")
 
 
 class Cli:

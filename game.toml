@@ -111,15 +111,15 @@ title = "BLiNX2"
 # commit locks the tag: a tag that names another commit (moved, re-pushed)
 # is refused.
 [cli]
-tag = "v0.22.0"
-commit = "a994f6aec0972346f65063bd2586398aad1e4b21"
+tag = "v0.23.0"
+commit = "e40187fceae835266125d77e64bf28070be77b4a"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.15.0"
+tag = "blinx2-v0.16.0"
 branch = "blinx2/portability"
-commit = "92f8954cac77fb95f11955ebd0b28b1267a31fdb"
+commit = "aa4fdc289af3d808feffa07ec66435da28ab855d"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -185,9 +185,12 @@ st0 = ["0x002D675C"]
 
 [build]
 exe = "cat_recomp"
-targets = ["windows", "macos"]
+targets = ["windows", "macos", "linux"]
 windows_dir = "build-win"
 macos_dir = "build"
+# The native Linux build (DXVK-native, cross-built against the sniper
+# sysroot; openspec linux-native-vulkan).
+linux_dir = "build-linux"
 # Passed on every packaging configure so a cache cannot keep a non-stock
 # value; nonstock_vars are what package refuses without --allow-nonstock.
 # The APU DSP is compiled in and runs by default (RECOMP_APU_DSP=0: the stub).
@@ -248,7 +251,7 @@ enhance_stock = { "camera.free" = "off", "fps.mode" = "lock30", "fx.glow" = "on"
 [package]
 app = "BLiNX2"
 product = "blinx2-recomp"
-targets = ["windows", "steamos", "macos"]
+targets = ["windows", "steamos", "macos", "linux"]
 brew = ["sdl2", "sdl3", "openssl", "libepoxy"]
 dylib_companions = ["libSDL3.dylib=brew:sdl3"]
 content = "packaging"
@@ -395,10 +398,23 @@ font_rows = [
 # redraws the atlas at one scale (the stock cap height), so the stroke weight
 # is near even; each glyph sits centred on its stock ink box and on the
 # baseline, descenders included. The game's quads sample each glyph's whole
-# slot (probed on Metal, 2026-10-12), so there is no font_margin: a glyph is
-# shrunk only to stay in its slot (g and ¿ by 8%, ten others by less). The
-# owner installs the font (macOS ships it); never vendored.
+# slot (probed on Metal, 2026-10-12), so there is no font_margin. The owner
+# installs the font (macOS ships it); never vendored.
 font = "PT Sans Narrow Bold"
+# Filling the whole slot let a glyph's ink reach the slot edge where the
+# stock ink keeps 0 to 2 texels clear: at render scale 2 and 3 the
+# neighbour's quad sampled it as a dark speck ('f's hook over "g" in
+# "Nightsight" on LOAD GAME). Each glyph's ink keeps up to half a
+# stock texel of the stock ink's clearance on each side. The game samples
+# the 4x pack minified through its mips, and a bilinear tap at the quad
+# edge reaches half a texel of the level sampled past it: 0.125 stock texel
+# at level 0, 0.25 at level 1 (RS2 and RS3 blend 0 and 1), 0.5 at level 2
+# (RS1). Levels 0 to 2 keep the slot edges on their texel grid, so half a
+# stock texel holds at RS1 to RS3; 0.25 was clean on the PC at RS2 and RS3
+# but is under the level 2 reach. The whole clearance thins l, / and ï
+# by a third. Shrunk past 8%: f and l (0.86), Í (0.86), Ï (0.89), g and ¿
+# (0.92), ï (0.83).
+font_gap = 0.5
 # The game advances by each glyph's slot, and PT Sans Narrow's E, S, O are
 # narrower than Arial Narrow's, which opened the gaps around them: each
 # glyph is widened or narrowed up to 10% towards its stock ink width. PT

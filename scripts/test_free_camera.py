@@ -564,6 +564,124 @@ def test_off_drops_freeze_hud_and_capture_once():
     assert out[-1] == "ok", out
 
 
+# ---- a pad playback holds port 0 (pad-recording-ui R3, mod API 9) ---------------
+
+# The toggle asks input_capture_try: refused during a playback, the camera
+# stays landed with a toast; a playback started mid-flight lands it through
+# on_capture_lost, with a toast. A toolkit before API 9 (size short of
+# on_capture_lost) gets the plain input_capture.
+PADREC_HARNESS = r"""
+#include "free_camera.c"
+
+#define MEM_SIZE 0xB00000u
+static unsigned char *g_mem;
+static int g_capture = -1, g_try_rc, g_toasts, g_active = -1;
+static double g_set[SET_N];
+static void (*g_lost)(void *);
+static char g_toast[128];
+
+static void f_log(const struct xbox_mod *m, const char *fmt, ...)
+{
+    (void)m; (void)fmt;
+}
+static void f_toast(const struct xbox_mod *m, const char *fmt, ...)
+{
+    va_list ap;
+    (void)m;
+    va_start(ap, fmt);
+    vsnprintf(g_toast, sizeof g_toast, fmt, ap);
+    va_end(ap);
+    g_toasts++;
+}
+static int f_on_frame(xbox_mod_frame_fn fn, void *u) { (void)fn; (void)u; return 0; }
+static int f_batch(xbox_mod_batch_fn fn, void *u) { (void)fn; (void)u; return 0; }
+static void f_capture(int on) { g_capture = on; }
+static int f_try(int on) { if (on && g_try_rc) return -1; g_capture = on; return 0; }
+static void f_lost(void (*fn)(void *), void *u) { (void)u; g_lost = fn; }
+static int f_on_enable(void (*fn)(int, void *), void *u) { (void)fn; (void)u; return 0; }
+static int f_arm(const char *k) { (void)k; return 0; }
+static double f_setting(const struct xbox_mod_desc *d, uint32_t i) { (void)d; return g_set[i]; }
+static int f_ctl_action(const struct xbox_mod_desc *d, uint32_t i) { (void)d; return (int)i + 1; }
+static void f_active(const struct xbox_mod *m, int on) { (void)m; g_active = on; }
+static int f_status(const struct xbox_mod *m, const char *t) { (void)m; (void)t; return 0; }
+
+uint64_t xbox_HostNowNs(void) { return 0; }
+void xbox_mod_frame(void) {}
+
+static struct xbox_mod_api g_api;
+
+#define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); return 1; } } while (0)
+
+int main(void)
+{
+    g_mem = calloc(1, MEM_SIZE);
+    g_api.version = XBOX_MOD_API_VERSION;
+    g_api.size = sizeof g_api;
+    g_api.mem = (uintptr_t)g_mem;
+    g_api.log = f_log;
+    g_api.toast = f_toast;
+    g_api.on_frame = f_on_frame;
+    g_api.batch_filter = f_batch;
+    g_api.input_capture = f_capture;
+    g_api.input_capture_try = f_try;
+    g_api.on_capture_lost = f_lost;
+    g_api.on_enable = f_on_enable;
+    g_api.actions_arm = f_arm;
+    g_api.setting = f_setting;
+    g_api.control_action = f_ctl_action;
+    g_api.active = f_active;
+    g_api.status = f_status;
+    for (int i = 0; i < SET_N; i++)
+        g_set[i] = k_set[i].def;
+    g_set[SET_ENABLE] = 1;
+    XBOX_MOD_MEM32(&g_api, CAM_PTR) = 0x100000u;
+    XBOX_MOD_MEM32(&g_api, RUN_FLAG) = 1;
+
+    CHECK(s_mod.init(&g_api) == 0 && g_lost);
+    /* A playback holds the pad: the toggle is refused, with a toast. */
+    g_try_rc = -1;
+    free_cam_action_toggle();
+    CHECK(!s_flying && g_capture != 1 && g_toasts == 1 && strstr(g_toast, "recording"));
+    /* It ended: the toggle flies. */
+    g_try_rc = 0;
+    free_cam_action_toggle();
+    CHECK(s_flying && g_capture == 1);
+    /* A playback starts mid-flight: the camera lands, once, with a toast. */
+    g_lost(NULL);
+    CHECK(!s_flying && g_capture == 0 && g_toasts == 2 && strstr(g_toast, "landed"));
+    g_lost(NULL);
+    CHECK(g_toasts == 2);
+
+    /* A toolkit before API 9: input_capture, and nothing registered. */
+    s_api = NULL;
+    g_lost = NULL;
+    g_capture = -1;
+    g_api.size = offsetof(struct xbox_mod_api, input_capture_try);
+    CHECK(s_mod.init(&g_api) == 0 && !g_lost);
+    g_try_rc = -1;
+    free_cam_action_toggle();
+    CHECK(s_flying && g_capture == 1);
+    printf("ok\n");
+    return 0;
+}
+"""
+
+
+def _toolkit_has_v9():
+    tk = _toolkit()
+    if not tk:
+        return False
+    with open(os.path.join(tk, "src", "enhance", "mod.h"), encoding="utf-8") as f:
+        return "input_capture_try" in f.read()
+
+
+def test_playback_refuses_and_lands_the_camera():
+    if not _toolkit_has_v9():
+        pytest.skip("a toolkit before mod API 9 (no input_capture_try)")
+    out = _run_mod(PADREC_HARNESS)
+    assert out[-1] == "ok", out
+
+
 # ---- the captured controls (mod-settings D.4) ------------------------------------
 
 # fly_input against a fake control_value that resolves each control's

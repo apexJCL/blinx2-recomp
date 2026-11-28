@@ -77,6 +77,7 @@ widescreen and a sharper picture are options (below).
 | Windows 10 or 11 | Direct3D 11 | Plays with sound and saves. |
 | Steam Deck, Linux (Proton) | Direct3D 11 (DXVK) | Plays with sound and saves. |
 | Mac (Apple silicon) | Metal | Plays with sound and saves. |
+| Steam Deck, Linux (native, testing) | Direct3D 11 (DXVK-native, Vulkan) | Builds with `blinx2 package linux`; the attract run matches the reference frames. Shader presets work as on Windows, except that in Steam's Game Mode they draw at the game's 640x480 and gamescope scales the result, so CRT presets show moiré there; `RECOMP_PRESENT_SURFACE=window` in `config/launch.env` draws them at the window's size instead. The keyboard is on by default, as on Windows; `RECOMP_KEYBOARD=0` in `config/launch.env` turns it off. `./install.sh --steam` in the unpacked bundle installs it to `~/Games/BLiNX2-linux` with versions, patches and rollback, as the Proton bundle does; `--migrate` first copies the saves, settings, texture packs and launch settings of the Proton install in `~/Games/BLiNX2`, which keeps working (the bundle's README.txt has the details, and the shortcut take-over). Start it from its Steam shortcut: started outside Steam, Steam's desktop controller layout turns the Deck's controls into keys, and the game shows a notice saying so. Not in the wizard yet. |
 
 Top known issues (all of them: [docs/playing.md](docs/playing.md#known-issues)):
 

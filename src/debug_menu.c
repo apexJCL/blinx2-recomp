@@ -262,6 +262,15 @@ static int init(const struct xbox_mod_api *api)
     /* Inited dormant (switched off, the menu able to turn it on) or on. */
     s_on = api->setting(&k_desc, SET_ENABLE) != 0;
     s_open_action = api->control_action(&k_desc, CTL_OPEN);
+#if XBOX_MOD_API_VERSION >= 10
+    /* A pad recording opens the menu with a !debug_menu.open step, and a
+     * record writes the press (pad-recording-ui R5): the pad-setups that
+     * reach a level through this menu start from the title screen. */
+    if (api->size >= offsetof(struct xbox_mod_api, action_pad_fireable)
+                         + sizeof api->action_pad_fireable
+        && s_open_action >= 0)
+        api->action_pad_fireable(s_open_action);
+#endif
     /* The open action fires through the actions hook, which the menu arms
      * when it is on; with RECOMP_MENU=0 the mod's switch arms it. */
     api->actions_arm("mods.debug_menu.enable");

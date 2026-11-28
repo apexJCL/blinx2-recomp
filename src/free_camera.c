@@ -425,6 +425,30 @@ static int seed(void)
     return 1;
 }
 
+/* While a pad recording plays, port 0 is the recording's (mod API 9,
+ * pad-recording-ui R3): the camera cannot take the pad, so it stays landed
+ * and says why. An older toolkit has no playback to refuse it. */
+static const char k_refused[] = "Free camera: a pad recording is playing";
+
+#if XBOX_MOD_API_VERSION >= 9
+static int has_capture_try(void)
+{
+    return s_api->size >= offsetof(struct xbox_mod_api, on_capture_lost)
+                              + sizeof s_api->on_capture_lost
+           && s_api->input_capture_try && s_api->on_capture_lost;
+}
+#endif
+
+static int capture_on(void)
+{
+#if XBOX_MOD_API_VERSION >= 9
+    if (has_capture_try())
+        return s_api->input_capture_try(1);
+#endif
+    s_api->input_capture(1);
+    return 0;
+}
+
 static void toggle(void)
 {
     if (s_flying) {
@@ -440,11 +464,15 @@ static void toggle(void)
         cam_log("no game camera now");
         return;
     }
+    if (capture_on() < 0) {
+        s_api->toast(&s_mod, k_refused);
+        cam_log("refused: a pad recording is playing");
+        return;
+    }
     s_flying = 1;
     s_last_ns = s_fly_ns = xbox_HostNowNs();
     /* camera.free_hud applies at the next activation: this one. */
     hud_apply(s_api->setting(&k_desc, SET_HUD) == 1);
-    s_api->input_capture(1);
     panel_update();
     cam_log("on at (%.1f %.1f %.1f) pitch %.3f yaw %.3f", s_cam.p[0], s_cam.p[1], s_cam.p[2],
             s_cam.pitch, s_cam.yaw);
@@ -670,6 +698,19 @@ static void on_enable(int on, void *user)
     cam_log("%s", on ? "on" : "off");
 }
 
+#if XBOX_MOD_API_VERSION >= 9
+/* A playback started while flying took the pad: land, as the toggle does,
+ * and say why. Guest thread (xbox_mod_frame). */
+static void capture_lost(void *user)
+{
+    (void)user;
+    if (!s_flying)
+        return;
+    toggle();
+    s_api->toast(&s_mod, "Free camera landed: a pad recording is playing");
+}
+#endif
+
 static int init(const struct xbox_mod_api *api)
 {
     struct fc_params p;
@@ -696,6 +737,10 @@ static int init(const struct xbox_mod_api *api)
     api->on_frame(on_frame, NULL);
     api->batch_filter(hud_filter, NULL);
     api->on_enable(on_enable, NULL);
+#if XBOX_MOD_API_VERSION >= 9
+    if (has_capture_try())
+        api->on_capture_lost(capture_lost, NULL);
+#endif
     if (on) {
         params_now(&p);
         cam_log("on: speed %g look %g mouse %g fast %g slow %g invert x %s y %s hud %s",

@@ -19,6 +19,10 @@ which holds the run lock; this file does the work.
   port 1 by its SDL GUID in the private config.
 - Memory: the QEMU gdb stub (-s, tcp:1234) for the `wait mem` / `poke` steps
   that the @stage1 path needs (the debug stage select, as in src/pad_input.c).
+- Disc: images don't stay in the workspace. `./blinx2 disc run --on local --
+  python3 scripts/xemu_ref.py --iso {disc} ...` unpacks yours from its
+  backup, passes its path and removes it after the run (xboxrecomp-cli
+  `disc`).
 
 Scenarios mirror the recomp presets: attract (no input, title then the
 stg0101 demo), stage1 (debug stage select into stg0101 gameplay) and story

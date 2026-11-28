@@ -98,6 +98,7 @@ There are two implementations:
   - It adopts the presenter's SDL window, as the Metal backend does, and passes the `SDL_Window*` as the `HWND`. DXVK's SDL3 WSI takes it.
   - Input stays with the SDL host layer's event pump, as on macOS.
   - HLSL compiles through `vkd3d_shader_compile` to DXBC, in its own translation unit so the vkd3d and DXVK headers never meet.
+  - The enhance-menu overlay is drawn the Windows way, in the backend's own present on the ack thread. The SDL presenter's loop only feeds it input; it does not draw the overlay, as it does on macOS.
 
 Build:
 - CMake gains `XBOXRECOMP_DXVK_NATIVE`, **default OFF**, so the existing POSIX Linux build, the ctests and `install_deps.sh` keep working unchanged. The CLI's `linux` target turns it ON. It then uses the pinned DXVK native tarball and a `libvkd3d-shader` built unmodified from a pinned upstream source tarball.

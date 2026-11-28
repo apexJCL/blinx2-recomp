@@ -32,6 +32,8 @@
  */
 
 #include "recomp_env.h"
+#include "recomp_fatal.h"   /* recomp_fatal_run_on_death: last words before SIGSEGV/SIGBUS */
+#include "recomp_stdio.h"   /* recomp_stdio_buffer: the log written once a flip */
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -191,13 +193,18 @@ extern int recomp_dispatch_init(void);
  * On POSIX this runs inside a signal handler, possibly while the faulting
  * thread holds stdio's lock, so it formats into a stack buffer and write()s
  * instead of going through fprintf. On Windows the VEH has always used
- * fprintf(stderr), and still does. */
+ * fprintf(stderr), and still does, flushing each piece: both streams may be
+ * buffered there (recomp_stdio.h). stdout goes first so its held lines land
+ * before the report, not after it, and a second fault inside the report must
+ * not lose what was written before it. */
 static void crash_printf(const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
 #if defined(_WIN32)
+    fflush(stdout);
     vfprintf(stderr, fmt, ap);
+    fflush(stderr);
 #else
     {
         char buf[512];
@@ -801,6 +808,11 @@ static void posix_crash_handler(int sig, siginfo_t *si, void *ucv)
     report_fault(host_fault_pc(ucv), (uintptr_t)si->si_addr,
                  host_fault_access(ucv));
     print_native_stack(ucv);
+    /* The toolkit's fatal reporter never sees SIGSEGV/SIGBUS (this handler
+     * owns them), so its last-words hooks run here: the store trace writes out
+     * the rows of the crashing interval. Nothing is registered in a stock
+     * build, so this is a no-op there. */
+    recomp_fatal_run_on_death();
 
     /* Returning re-executes the faulting instruction with the default
      * disposition in place, so the process dies by the original signal: the
@@ -1047,6 +1059,9 @@ void cat_mem_dump_now(const char *label) { (void)label; }
  * have no console to read. */
 static void host_report_fatal(const char *step, const char *detail)
 {
+    /* The boot lines stdout still holds (buffered on Windows) go before the
+     * [FATAL] line, and before the dialog keeps the process waiting. */
+    fflush(stdout);
     fprintf(stderr, "[FATAL] %s: %s\n", step, detail);
     fflush(stderr);
 #if defined(_WIN32)
@@ -1084,9 +1099,11 @@ static void host_stdio_setup(void)
         }
     }
 
-    /* Unbuffered output for immediate visibility during debugging */
-    setvbuf(stdout, NULL, _IONBF, 0);
-    setvbuf(stderr, NULL, _IONBF, 0);
+    /* Unbuffered on a console and on POSIX, as before. On Windows a log
+     * file or pipe is buffered and written once a flip: unbuffered, the
+     * flip log cost the walker about 1.8 ms a flip under Proton (
+     * recomp_stdio.h). */
+    recomp_stdio_buffer();
     if (stdio_log_err >= 0)
         printf("[BOOT] RECOMP_STDIO_LOG: stderr %s\n",
                stdio_log_err ? "redirected" : "NOT redirected");
