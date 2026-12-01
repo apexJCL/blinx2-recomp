@@ -62,9 +62,11 @@ static const struct xbox_mod_setting k_set[SET_N] = {
     /* name, key, env, aliases, label, help, unit, kind, live, flags,
      * def, lo, hi, step, choices */
     [SET_ENABLE] = { "enable", NULL, "RECOMP_DEBUG_MENU", NULL, "Debug menu",
-      "The developers' debug menu and stage select, opened from this page at"
-      " the title's PRESS START. MODEL_EDIT, GARAGE, ENDING and THEATER, which"
-      " hang on the loading screen, are skipped.",
+      /* The footer holds one line of under 160 bytes (enhance_menu.c's
+       * row help), so this is the one thing players must read there: the
+       * summary says what the mod is, docs/env.md which rows hang. */
+      "If you cannot select an entry (gets skipped over), it's because the"
+      " entry has been tested to be broken/unusable.",
       NULL, XBOX_SET_ENUM, ENHANCE_LIVE, XBOX_SET_ENABLE, 0, 0, 0, 0, k_offon },
 };
 

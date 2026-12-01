@@ -49,7 +49,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <xbox/xboxrecomp.h>     /* g_xbox_total_ram */
 #include "enhance_menu.h"
+#include "player_warp.h"
 #include "recomp_env.h"
 #include "wall_logic.h"
 
@@ -122,10 +124,7 @@ static const uint32_t k_sites[] = { 0x00178F92u, 0x00184F26u, 0x00185063u, 0x001
 #define PLAYER_SIZE     0x30Cu
 #define PLAYER_POS      0xECu
 #define PLAYER_PREV     0xF8u
-#define PLAYER_STATE    0x34u   /* 0 ground, 1 jump, 2 second jump, 0x10 fall, 0x11 landing */
-#define PLAYER_VEL_Y    0x130u  /* +y is down */
-#define PLAYER_VEL_X    0x138u
-#define PLAYER_VEL_Z    0x140u
+/* State and velocity: player_warp.h. */
 #define N_PLAYERS       4
 /* A query belongs to the nearest player whose position is this close to
  * its centre (the sites' offsets are a few units). */
@@ -763,12 +762,7 @@ static void go_to(void)
 {
     float pos[3] = { (float)o_gx / 100.0f, (float)o_gy / 100.0f, (float)o_gz / 100.0f };
 
-    wr3(VA_PLAYERS + PLAYER_POS, pos);
-    wr3(VA_PLAYERS + PLAYER_PREV, pos);
-    wrf(VA_PLAYERS + PLAYER_VEL_Y, 0.0f);
-    wrf(VA_PLAYERS + PLAYER_VEL_X, 0.0f);
-    wrf(VA_PLAYERS + PLAYER_VEL_Z, 0.0f);
-    XBOX_MOD_MEM32(s_api, VA_PLAYERS + PLAYER_STATE) = 0;
+    player_warp_place(s_api->mem, (uint32_t)g_xbox_total_ram, VA_PLAYERS, pos);
     fprintf(s_out, "#go frame %u pos %.4f %.4f %.4f\n", s_frame, pos[0], pos[1], pos[2]);
     s_api->log(&s_mod, "go: player 0 to %.2f %.2f %.2f", pos[0], pos[1], pos[2]);
 }

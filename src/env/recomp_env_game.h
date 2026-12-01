@@ -74,6 +74,9 @@
     X(SPEED_READOUT,     CONFIG, "RECOMP_SPEED_READOUT",     NULL, "enhancements: mods.speed.enable, off|on (Speed readout: a debug card with the player's run speed over a full straight push's, and its peak over the last second)") \
     X(COLLISION,         CONFIG, "RECOMP_COLLISION",         NULL, "enhancements: mods.collision.enable, off|on (the stage's collision triangles around the player, drawn in the game's view)") \
     X(COLLISION_KEY,     CONFIG, "RECOMP_COLLISION_KEY",     NULL, "enhancements: [input.actions] collision.toggle, the bindings that show and hide the collision overlay (F4)") \
+    X(STAGE_EDIT,        CONFIG, "RECOMP_STAGE_EDIT",        NULL, "enhancements: mods.stage_edit.enable, off|on (developer mod: a stage's placement delta from the stage editor, applied at each stage load and moves shown live)") \
+    X(STAGE_EDIT_DIR,    CONFIG, "RECOMP_STAGE_EDIT_DIR",    NULL, "enhancements: mods.stage_edit.dir, the folder of the delta files, <stage>.toml each (stage_edit, beside the working directory)") \
+    X(STAGE_EDIT_BOOT,   CONFIG, "RECOMP_STAGE_EDIT_BOOT",   NULL, "enhancements: mods.stage_edit.boot, <stage>[:<mission>] (M21, M21:2 or an index): boots from PRESS START straight into that stage (unset)") \
     X(SHOP,              CONFIG, "RECOMP_SHOP",              NULL, "enhancements: mods.shop.enable, off|on (the shop API and the menu's price and gun stat percents)") \
     X(SHOP_PRICE_PCT,    CONFIG, "RECOMP_SHOP_PRICE_PCT",    NULL, "enhancements: mods.shop.price_pct, 10..500 step 10, every shop price in percent, rounded to 10 (100)") \
     X(SHOP_AMMO_PCT,     CONFIG, "RECOMP_SHOP_AMMO_PCT",     NULL, "enhancements: mods.shop.ammo_pct, 50..500 step 10, every gun's capacity and ammo per purchase in percent, 1..99 (100)") \
@@ -91,6 +94,7 @@
     X(CRYSTALS_PROOF,    DEBUG, "crystals_proof",  NULL,                       "=steps (+ separated): seq:digits (| waits for a mission change), at:f, every:n, dup:n, rew:f, kill:f, out:file; the crystals mod's live proof and record log") \
     X(SHOP_PROOF,        DEBUG, "shop_proof",      NULL,                       "=steps (+ separated): log:1, out:file, gun:id, fire:f, every:n, shots:k, gold:n, goldat:f; the shop API's live proof and per-frame shop and gun log") \
     X(WALLS_TRACE,       DEBUG, "walls_trace",     NULL,                       "=opts (+ separated): out:file, fix:0|1, probe:f, samples:n, rad:cr, wmax:cr, tp:k, at:f, depth:pct, for:n, dyn:f, dynper:n, gat:f, gx/gy/gz:cu, tris:f, pd:f, pdn:n; the walls mod's collision trace and A/B probes (mod on)") \
+    X(STAGE_EDIT_TRACE,  DEBUG, "stage_edit_trace", NULL,                      "=s: the stage_edit mod's probe lines every s seconds (30): setup stage indices, moved enemies, time records, writes to the placement records (mod on)") \
     X(PAD_PEEK,          DEBUG, "pad_peek",        NULL,                       "=va:n[:x],...: guest dwords on every scripted pad poll") \
     X(THREAD_DUMP,       DEBUG, "thread_dump",     "RECOMP_THREAD_DUMP",       "dump every thread: SIGUSR1 (macOS), touch thread_dump.trigger (Windows)")
 

@@ -206,8 +206,8 @@ def test_toolkit_defaults_are_kept():
     assert m, "menu_open[] not found in enhance_actions.c"
     tk_defaults = re.findall(r'"([^"]+)"', m.group(1))
     # The shipped line replaces the defaults whole, so it must keep every
-    # one: the old three, or the four since the toolkit took Back+L3 in
-    #. Either toolkit passes, so a game pinned at either builds.
+    # one: the old three, or the four since the toolkit took Back+L3.
+    # Either toolkit passes, so a game pinned at either builds.
     assert tk_defaults in (TOOLKIT_MENU_OPEN, TOOLKIT_MENU_OPEN + [CHORD])
     shipped = _load()["input"]["actions"]["menu"]["open"]
     missing = [b for b in tk_defaults if b not in shipped]

@@ -465,6 +465,26 @@ def test_long_bar_pieces_move_with_the_panel():
         assert sites[ret]["group"] == "panel"
 
 
+# sub_0006B1F0's inventory gauge under the Time row: the two
+# battery capsule loops of mission 1-2 draw inside gauge_bracket's cyan frame
+# (0x6C5BA). Unkeyed, the capsules stayed at 4:3 while the frame moved with
+# the panel, so at 16:9 they drew right of it. The held item icons (0x6C21B)
+# never draw with the frame: with [0xB87168]==0 and [0xB8BB60]>=2 the slot
+# loop only counts capsules (0x6C122..0x6C14A jump past the icon add), and
+# the frame needs ==3. They still go in panel because they sit under Time;
+# that row rests on the code, as no capture shows the icons.
+# The gauge runs from the item count test (0x6C0A6) to the frame (0x6C4AA).
+GAUGE_CALLS = (0x0006C21B, 0x0006C33A, 0x0006C48D)
+GAUGE_BRACKET = 0x0006C5BA
+GAUGE_LOOPS = (0x0006C0A6, 0x0006C4AA)
+
+
+def test_gauge_contents_move_with_their_frame():
+    sites = {s["ret_va"]: s for s in load()["site"]}
+    for ret in GAUGE_CALLS + (GAUGE_BRACKET,):
+        assert sites[ret]["group"] == "panel"
+
+
 needs_analysis = pytest.mark.skipif(
     not os.path.isfile(os.path.join(DISASM, "xrefs.json")), reason="no analysis: run analyze"
 )
@@ -507,6 +527,20 @@ def test_legend_plus_is_every_text_call_of_the_legend():
     an = Analysis()
     text = {r for r in an.returns_to({0x00047A00}) if 0x00072362 <= r < 0x00072811}
     assert text == set(LEGEND_PLUS_CALLS)
+
+
+@needs_analysis
+def test_gauge_adds_are_the_keyed_three():
+    # The item and capsule loops draw through the add only at the three
+    # keyed calls, and none goes through a wrapper, so no capsule stays behind.
+    an = Analysis()
+    loops = range(*GAUGE_LOOPS)
+    adds = {r for r in an.returns_to({ADD}) if r in loops}
+    assert adds == set(GAUGE_CALLS)
+    wrappers = {w["va"] for w in load()["wrapper"]}
+    assert not {r for r in an.returns_to(wrappers) if r in loops}
+    for ret in GAUGE_CALLS + (GAUGE_BRACKET,):
+        assert an.containing(ret)[0] == 0x0006B1F0
 
 
 @needs_analysis

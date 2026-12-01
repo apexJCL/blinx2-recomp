@@ -1340,7 +1340,10 @@ def test_hook_slot_and_area_setup_wrapper():
     lines = [ln.strip() for ln in body.group(1).strip().splitlines()]
     i = lines.index("RECOMP_ABI_CALL(0x000606F0u, sub_000606F0_gen);")
     assert "ent_api_area_setup(0, stage_start);" in lines[:i]
-    assert lines[i + 1] == "ent_api_area_setup(1, stage_start);"
+    # stage_edit's post call may sit between (its D3: inside the entity
+    # API's calls); nothing else does.
+    post = [ln for ln in lines[i + 1 :] if not ln.startswith("stage_edit_area_setup(")]
+    assert post[0] == "ent_api_area_setup(1, stage_start);"
     # A stage start, told by the caller's return address, not a retry.
     assert "int stage_start = MEM32(g_esp) == ENTL_SETUP_STAGE_START;" in lines[:i]
     assert re.search(

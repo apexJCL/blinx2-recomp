@@ -10,6 +10,39 @@ No release contains game data: you build the game from your own disc.
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-01
+
+**A faster wide screen, the HUD gauge in its frame at 16:9, and a stage
+editor for modders.**
+
+- **The HUD gauge at 16:9:** the items and battery capsules inside the
+  gauge under Time move with its frame at wide aspect ratios instead of
+  drawing outside it.
+- **Faster frames in wide screen:** draws now merge under Hor+ and
+  `render.snap_2d` too, as they did at stock.
+- **Stage edit, a mod for modders (off by default):** applies the
+  placement edits made in the CLI's Godot placement editor (move, remove
+  or copy enemies, items and gimmicks), reloads them live when the file
+  changes, and can boot straight into a stage. Path-walking enemies
+  return to their path, and item edits reach two-player sessions too
+  (one M13 item excepted).
+- **The debug menu mod** says why some entries are skipped: they were
+  tested broken.
+
+### For developers
+
+- **Pins:** xboxrecomp-cli v0.24.0 and toolkit blinx2-v0.17.0, up from
+  v0.23.0 and blinx2-v0.16.0 (2026.11.3).
+- **Toolkit blinx2-v0.17.0:** upstream xboxrecomp v0.18.0 merged (its
+  x86-64 MMIO forms, the `+inf` w rule, heap split and 64 KB VA
+  alignment by default); mod API v11 (`input_watch`, `placement_delta`,
+  `file_watch`); `RECOMP_NT_VA_ALIGN`; Hor+ post passes over the whole
+  wide frame; `RECOMP_TRACE=skip`; `prof_buckets.py --top`.
+- **CLI v0.24.0:** `[[xbe.variant]]` for a dump one patch away from a
+  listed one; `[mods] hook_functions` takes `name:<name>`; `extract
+  --placements` ships a Godot placement editor, and `extract
+  delta-check` validates its files.
+
 ## [2026.11.3] - 2026-11-27
 
 **Native Linux and the Steam Deck without Proton, a vsync switch and a
@@ -626,7 +659,8 @@ blinx2-v0.3.1.
 - The game crashed once in stage 5-1 on macOS, after about 90 seconds;
   this is being investigated.
 
-[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.3...HEAD
+[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.0...HEAD
+[2026.12.0]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.3...v2026.12.0
 [2026.11.3]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.2...v2026.11.3
 [2026.11.2]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.1...v2026.11.2
 [2026.11.1]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.0...v2026.11.1

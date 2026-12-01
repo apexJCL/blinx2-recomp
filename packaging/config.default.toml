@@ -179,6 +179,13 @@ free_reminder = "brief"   # its controls lines: "brief" (10 s after flight
 # "shop.power_pct" = 100    # 50 .. 500: gun shot power
 # "shop.speed_pct" = 100    # 50 .. 300: gun shot speed
 # "shop.interval_pct" = 100 # 25 .. 100: frames a gun stays busy after a shot
+# "stage_edit.enable" = "off" # "on" (developer): applies dir/<stage>.toml,
+#                           # a placement delta saved by the stage editor, to
+#                           # the stage's enemies, items and props; moves show
+#                           # live, adds and removes at the next stage load
+# "stage_edit.dir" = "stage_edit" # the folder of the delta files
+# "stage_edit.boot" = ""    # "M21" or "M21:2": boot from PRESS START
+#                           # straight into that stage and mission
 
 # [textures]
 # pack = "enhance/hud.pack" # your own HUD texture pack, made from your dump by

@@ -589,6 +589,24 @@ element = "notice_3"
 group = "banner"
 
 [[site]]
+ret_va = 0x0006C21B
+element = "inventory"
+group = "panel"
+note = "held items under the Time row, one icon per slot (rec+0xBD, count rec+0xC5); never drawn with gauge_bracket's frame (with [0xB87168]==0 and [0xB8BB60]>=2 the slot loop only counts capsules, 0x6C122..0x6C14A), but they sit under Time with the panel; from the code only, no capture shows them"
+
+[[site]]
+ret_va = 0x0006C33A
+element = "battery"
+group = "panel"
+note = "battery capsules of item 0x55 (each counts two toward the full mark of 4) inside gauge_bracket's frame on mission 1-2; unlisted they stayed at 4:3 and drew right of the frame"
+
+[[site]]
+ret_va = 0x0006C48D
+element = "battery_half"
+group = "panel"
+note = "battery capsules of item 0x56 (each counts one), after the 0x55 ones in the same frame"
+
+[[site]]
 ret_va = 0x0006C5BA
 element = "gauge_bracket"
 group = "panel"

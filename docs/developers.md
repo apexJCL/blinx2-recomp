@@ -216,6 +216,7 @@ fork code has no raw `getenv`.
 | [docs/packaging.md](packaging.md) | building and installing the bundles on every target, settings, the HUD pack, troubleshooting, maintainers' pins |
 | [docs/input.md](input.md) | playing on keyboard and mouse: the default keys, rebinding, the mouse settings |
 | [docs/frame-generation.md](frame-generation.md) | external frame-generation tools for a 60 fps look (unsupported): what each needs, what to expect from a 30 fps base, the settings that help |
+| [docs/mods/stage_edit.md](mods/stage_edit.md) | the stage_edit dev mod: placement edits from the Godot editor shown in the running game, its keys and limits |
 | [docs/env.md](env.md) | every environment variable, by tier, with defaults and where it is read |
 | [docs/known-gaps.md](known-gaps.md) | known gaps that are pending but not urgent (untested paths, unsettled questions): what each would look like in a bug report and where to start |
 | [game.toml](../game.toml) | the manifest the CLI reads; the CLI's [docs/manifest.md](https://github.com/apexJCL/xboxrecomp-cli/blob/main/docs/manifest.md) documents each key |

@@ -108,6 +108,9 @@ set(GAME_SOURCES
     src/walls_mod.c
     src/fdm_mod.c
     src/speed_mod.c
+    src/player_warp.c
+    src/stage_edit_logic.c
+    src/stage_edit.c
     src/collision_logic.c
     src/collision_mod.c
     src/shop_api_logic.c

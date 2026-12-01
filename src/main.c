@@ -67,6 +67,7 @@
 #include "free_camera.h"
 #include "lod_scale.h"
 #include "debug_menu.h"
+#include "stage_edit.h"
 #include "crystals_mod.h"
 #include "walls_mod.h"
 #include "fdm_mod.h"
@@ -1444,7 +1445,7 @@ static void host_enhance_init(void)
     int fps, glow_off;
     double glow_k;
 #ifdef CAT_HAVE_MODS
-    static const struct xbox_mod *mods[13];   /* twelve and the NULL */
+    static const struct xbox_mod *mods[14];   /* thirteen and the NULL */
     int nm = 0;
 
     /* A NULL entry ends the table, so each mod is added only when built
@@ -1477,6 +1478,8 @@ static void host_enhance_init(void)
         mods[nm++] = fdm_mod();
     if (speed_mod())
         mods[nm++] = speed_mod();
+    if (stage_edit_mod())
+        mods[nm++] = stage_edit_mod();
     xbox_mod_register_table(mods);
 #else
     /* The golden check reads camera.free from the [ENHANCE] line, as with
