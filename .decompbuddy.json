@@ -1,0 +1,5 @@
+{
+  "title": "BLiNX 2",
+  "description": "A native port of BLiNX 2 (original Xbox) for Windows, the Steam Deck and macOS, made by static recompilation.",
+  "install_notes": "Download the BLiNX 2 build wizard for your system from the releases page and run it. It builds the game on your computer from your own BLiNX 2 disc: an Xbox disc image (.iso) or its extracted folder. No game files are included or downloaded: you need your own copy."
+}

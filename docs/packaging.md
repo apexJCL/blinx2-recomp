@@ -36,7 +36,7 @@ Steam Deck in Desktop Mode included), on the
 | Your computer | Download | Open it |
 |---|---|---|
 | Windows x86-64 | `blinx2-wizard-<tag>-windows-x64.zip` | Unzip, run `blinx2-wizard.exe`. SmartScreen warns (it is not signed): More info > Run anyway. |
-| Mac | `blinx2-wizard-<tag>-macos.zip` | Unzip (double-click), open `blinx2-wizard.app`. macOS refuses an app that is not notarized: System Settings > Privacy & Security > Open Anyway, or `xattr -dr com.apple.quarantine blinx2-wizard.app`. |
+| Mac | `blinx2-wizard-<tag>-macos-arm64.zip` | Unzip (double-click), open `blinx2-wizard.app`. macOS refuses an app that is not notarized: System Settings > Privacy & Security > Open Anyway, or `xattr -dr com.apple.quarantine blinx2-wizard.app`. |
 | Linux, Steam Deck | `blinx2-wizard-<tag>-linux-x64.tar.gz` | `tar -xzf` it and run `./blinx2-wizard`. For a menu entry with its icon: `install -Dm755 blinx2-wizard ~/.local/bin/blinx2-wizard`, `install -Dm644 blinx2-wizard.png ~/.local/share/icons/hicolor/256x256/apps/blinx2-wizard.png`, `install -Dm644 blinx2-wizard.desktop ~/.local/share/applications/blinx2-wizard.desktop`. |
 
 `SHA256SUMS` on the same page has each download's sha256.

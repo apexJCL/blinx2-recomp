@@ -17,7 +17,7 @@ drive once it is built.
 > | Your computer | Download |
 > |---|---|
 > | Windows 10 or 11 (x86-64) | `blinx2-wizard-<version>-windows-x64.zip` |
-> | Mac (Apple silicon) | `blinx2-wizard-<version>-macos.zip` |
+> | Mac (Apple silicon) | `blinx2-wizard-<version>-macos-arm64.zip` |
 > | Steam Deck or Linux PC | `blinx2-wizard-<version>-linux-x64.tar.gz` |
 <!-- /xbr:readme:download -->
 
@@ -100,8 +100,8 @@ Top known issues (all of them: [docs/playing.md](docs/playing.md#known-issues)):
 
 F10 on the keyboard (Guide+A or Back+L3 held on a pad) opens a menu over the
 game while it keeps running. Its pages: Render (scale, aspect, filtering),
-Shaders, Pack (the HUD pack), Game (the game's language), Mods, Stats,
-Controls, Saves and Files. Most settings apply at once; Save keeps what you
+Shaders, Pack (the HUD pack), Audio (the master volume), Game (the game's
+language), Mods, Stats, Controls, Saves and Files. Most settings apply at once; Save keeps what you
 changed.
 
 ![The in-game menu's Render page over the attract demo](docs/images/menu.png)
@@ -125,6 +125,7 @@ builds.
 | **HUD margin** | Render | Pulls the HUD in from the screen edges on a wide picture (0 to 64). | 0 |
 | **Profile** | Shaders | A shader over the picture: crt-lottes, crt-lottes-fast or crt-hyllian for an old TV's look, fsr to upscale. | Off |
 | **Texture pack** | Pack | The HUD, the menus and the font redrawn at four times the Xbox's size, from your own game files. | on, once the pack is built |
+| **Master volume** | Audio | The whole game's sound, 0 to 100; 100 is as the game mixes it. | 100 |
 | **HUD at the screen edges** | Mods | On a wide screen, the radar, the time panel and the counters move out to the edges. | on |
 | **Bloom** | Mods | The game's soft glow over bright parts of the picture: on or off, and how strong (0 to 2). | on, 1 |
 | **Character detail** | Mods | At render scale 2 and up, characters keep their detailed models as far away as at the Xbox's resolution. | off |

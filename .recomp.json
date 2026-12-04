@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "BLiNX 2: Masters of Time & Space",
+  "system": "Xbox",
+  "type": "recomp",
+  "project": "blinx2-recomp",
+  "status": "released",
+  "targets": [
+    "Windows",
+    "macOS",
+    "Linux"
+  ],
+  "toolchain": "xboxrecomp"
+}

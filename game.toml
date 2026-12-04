@@ -1,5 +1,6 @@
-# game.toml: what xboxrecomp-cli needs to know about this game. The CLI reads
-# it on every command; see the CLI's docs/manifest.md for every key.
+# game.toml: what xboxrecomp-cli needs to know about BLiNX 2. The CLI reads
+# it on every command; every key and its default is in the CLI's
+# docs/manifest.md.
 schema = 1
 
 [game]
@@ -107,19 +108,22 @@ title = "BLiNX2"
 "MOTP0" = "0b3376f4c7c74747aa16e5eae83cb029027f1baae486740292d4a29862e7f6d3"
 "$$XTIMAGE" = "6a7ebbf1c0ec39e82aac6c317e65a30f1ec0c1696e1971d664ce433aebb0113e"
 
-# The CLI and the toolkit, each at a release tag or a bare commit. The
-# commit locks the tag: a tag that names another commit (moved, re-pushed)
-# is refused.
 [cli]
-tag = "v0.24.0"
-commit = "61c54eb11033c3927b8aa22ba4db9942b547baad"
+# The xboxrecomp-cli ./blinx2 runs: the bootstrap clones it at this release
+# tag (or commit) when it finds none; with both, the commit locks the tag (a
+# tag that names another commit, moved or re-pushed, is refused).
+# `blinx2 pins refresh` prints the newest release.
+tag = "v0.25.0"
+commit = "4bdc6ea5444d72f7ff8d6d871b8a8da0310ca619"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
+# `blinx2 setup` clones it into external/xboxrecomp at this commit. The
+# release tag pins it too, and the commit locks it as in [cli].
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.17.0"
+tag = "blinx2-v0.17.2"
 branch = "blinx2/portability"
-commit = "37c06e68865042d4874c0c79c3e7f06a05e312ed"
+commit = "05d167df4958b1e6558c1abf979fceaa66a23d19"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -436,6 +440,17 @@ classes = { world = ["*"] }
 # First in `enhance textures compare`: the HUD, a tiled floor, a riveted wall.
 preview = ["dds/b2_gamen_*", "dds/font_arialnarrow_bold.dds", "*/h_b2_tf_yuka0000", "*/h_b2_tf_kabe0000"]
 
+# The overlay's game colour theme (xboxrecomp-cli enhance overlay; toolkit
+# overlay.theme = game, default stock; openspec change overlay-menu-rework
+# D9). textures: the menu textures the palette is taken from (the pause
+# screen and the title screens). accent and tint: the seeds that run gave;
+# the solver derives every colour from them at run time. I reviewed it,
+# 2026-12-03.
+[overlay.theme]
+textures = ["dds/pause_*", "dds/h_title*"]
+accent = "#B69746"
+tint = "#21151D"
+
 [bench]
 remote_name = ""
 main_branch = "main"
@@ -482,6 +497,16 @@ author = "carlos <4037632+apexJCL@users.noreply.github.com>"
 # Globs dropped from the export on top of the CLI's private set. A tracked
 # file on an ignored path needs one (scripts/test_public_exclude.py).
 exclude = []
+
+# What the public repo says about itself to recomp.fyi: `public export`
+# writes its .recomp.json from these keys (the CLI's docs/manifest.md,
+# [public.recomp]). Only what the repo vouches for: no unchecked IDs.
+[public.recomp]
+game = "BLiNX 2: Masters of Time & Space"
+status = "released"
+# In the spec's spellings. The Steam Deck counts as Linux, so it is not
+# listed on its own; [package] targets (what gets packaged) stays apart.
+targets = ["Windows", "macOS", "Linux"]
 
 # xbr extract (local Godot project from the owner's dump; never published).
 [extract]

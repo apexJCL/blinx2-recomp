@@ -176,7 +176,13 @@ def test_just_past_the_circle(drv):
 
 def test_walk_constants_match_the_design():
     text = _read("src", "fdm_mod.c")
-    design = _read("openspec", "changes", "b2-full-diagonal-movement", "design.md")
+    design = _read(
+        "openspec",
+        "changes",
+        "archive",
+        "2026-12-03-b2-full-diagonal-movement",
+        "design.md",
+    )
     for name, val in (
         ("RET_WALK", "0x0017C8FCu"),
         ("VA_CALL_POW", "0x0017C8F7u"),
