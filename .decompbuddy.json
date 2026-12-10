@@ -1,5 +1,6 @@
 {
-  "title": "BLiNX 2",
-  "description": "A native port of BLiNX 2 (original Xbox) for Windows, the Steam Deck and macOS, made by static recompilation.",
+  "title": "BLiNX 2: Masters of Time & Space",
+  "description": "BLiNX 2: Masters of Time & Space, the Xbox game where a cat cleans up time with a vacuum gun, as a native program for Windows and Apple silicon Macs, and through Proton on a Steam Deck or Linux PC. A static recompilation built from your own disc: the whole game plays, at 30 fps and 4:3 as on the Xbox. On top, as options: widescreen with the HUD at the screen edges, up to 4x render scale, a HUD and menus redrawn at four times the size, a free camera, the developers' debug menu, BLiNX 1's rules as mods, CRT shaders and FSR, and an in-game menu.",
+  "art": "docs/images/hero.png",
   "install_notes": "Download the BLiNX 2 build wizard for your system from the releases page and run it. It builds the game on your computer from your own BLiNX 2 disc: an Xbox disc image (.iso) or its extracted folder. No game files are included or downloaded: you need your own copy."
 }

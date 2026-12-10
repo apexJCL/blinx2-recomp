@@ -1,12 +1,67 @@
 # BLiNX 2: Masters of Time & Space
 
-*BLiNX 2* is a 2004 Xbox action game: you play a cat who cleans up time with a
-vacuum gun, and who can stop, slow, rewind and record time to get through
-each stage. This project turns your own copy of the Xbox disc into a game
-that runs on Windows, a Mac or a Steam Deck. No emulator, and no disc in a
-drive once it is built.
+<!-- xbr:badges -->
+[![Release](https://img.shields.io/github/v/release/apexJCL/blinx2-recomp)](https://github.com/apexJCL/blinx2-recomp/releases/latest) ![Windows](https://img.shields.io/badge/Windows-x64-0078D6) ![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple) ![Linux](https://img.shields.io/badge/Linux-testing-FCC624?logo=linux&logoColor=black) ![Steam Deck](https://img.shields.io/badge/Steam%20Deck-Proton-1A9FFF?logo=steamdeck)
+<!-- /xbr:badges -->
 
 ![Stick facing the Stone Guardian, the first boss, at sunset (16:9, render scale 3)](docs/images/hero.png)
+
+*BLiNX 2* (Xbox, 2004) is the one where you play a cat who cleans up time
+with a vacuum gun, stopping, slowing, rewinding and recording it to get
+through each stage. This is a static recompilation of the original Xbox
+game: the builder turns your own disc into a program that runs natively on
+Windows and Apple silicon Macs, and through Proton on a Steam Deck or Linux
+PC (a native Linux build is in testing). The whole game plays, at 30 fps
+and 4:3 as on the Xbox, and everything below is an option on top.
+
+## Highlights
+
+- **BLiNX 1's rules, back as mods:** collect crystals the first game's way,
+  in a row of four, and let diagonals run up to 1.69 times as fast as
+  straight, as they did in BLiNX 1.
+- **The developers' debug menu:** a mod opens the debug menu and stage
+  select left on the disc from the title screen.
+- **Six languages:** the disc carries English, Japanese, German, French,
+  Spanish and Italian; the menu picks one.
+- **Free camera:** fly anywhere in a stage, stop the world and hide the HUD
+  for your own screenshots.
+- **Play with the game:** spawn or defeat enemies, change the shop's prices
+  and the guns' power, or see the stage's collision drawn around you. For
+  modders, a stage edit mod applies placement edits made in the CLI's Godot
+  editor live.
+- **Widescreen with the HUD at the edges:** 16:9, 16:10 or 21:9 show more of
+  the stage at the sides, the radar, the time panel and the counters move
+  out to the screen edges, and the title movie fills the width.
+- **Render scale with no fixed top:** the 3D at 2560x1920 at 4x, and
+  higher where your GPU allows, with an option that keeps characters'
+  detailed models at a distance.
+- **A sharper HUD and menus:** the HUD, the menus and the font redrawn at
+  four times the Xbox's size, built from your own game files.
+- **CRT shaders and FSR:** crt-lottes, crt-hyllian or AMD's FSR upscaler,
+  tuned live and saved as your own profiles.
+- **Clean filtering:** anisotropic filtering up to 16x, nearest, linear or
+  integer scaling, and 2D kept on the Xbox's pixel grid so tiled art shows
+  no seams.
+- **The game's own sound:** the Xbox audio DSP runs the game's reverb and
+  effects mix; the menu has a master volume.
+- **An in-game menu:** F10, or Back+L3 held on a pad, opens every option
+  over the running game, driven by mouse, keyboard or pad.
+- **Gamepads everywhere:** pads work on every platform, with rebindable
+  controls; on macOS and Linux, Nintendo pads map by button position.
+- **Saves that travel:** export and import your saves from the menu, or
+  bring them in from a console copy with `./blinx2 saves import`
+  ([how](docs/playing.md#bring-your-saves)).
+
+![Stage 3 at 4:3 and at 16:9, where the wider view shows more of the cave at both sides](docs/images/pair-aspect.png)
+
+![Stage 1 from the game's camera, and the same stage from the free camera high above the cliffs with the world stopped and the HUD hidden](docs/images/free-camera.png)
+
+Every option, with a before and after: [Mods and enhancements](#mods-and-enhancements).
+
+## Get started
+
+You need your own copy of the game: there is no game data or game code in
+this repository or its releases.
 
 <!-- xbr:readme:download -->
 > [!TIP]
@@ -20,9 +75,6 @@ drive once it is built.
 > | Mac (Apple silicon) | `blinx2-wizard-<version>-macos-arm64.zip` |
 > | Steam Deck or Linux PC | `blinx2-wizard-<version>-linux-x64.tar.gz` |
 <!-- /xbr:readme:download -->
-
-**No game is included.** You need your own copy of BLiNX 2; everything the
-builder makes from it stays on your machines.
 
 <!-- xbr:readme:release -->
 > [!IMPORTANT]
@@ -69,15 +121,14 @@ route: [docs/playing.md](docs/playing.md#build-the-game).
 The whole game plays: every stage and boss has been reached in scripted
 runs, with sound and saves, and the title, attract mode, stage 1 and the
 story route to the hub are checked frame by frame against reference frames
-on every build. It runs at 30 frames per second and 4:3, as on the Xbox;
-widescreen and a sharper picture are options (below).
+on every build.
 
 | You play on | Graphics | State |
 |---|---|---|
 | Windows 10 or 11 | Direct3D 11 | Plays with sound and saves. |
 | Steam Deck, Linux (Proton) | Direct3D 11 (DXVK) | Plays with sound and saves. |
 | Mac (Apple silicon) | Metal | Plays with sound and saves. |
-| Steam Deck, Linux (native, testing) | Direct3D 11 (DXVK-native, Vulkan) | Builds with `blinx2 package linux`; the attract run matches the reference frames. Shader presets work as on Windows, except that in Steam's Game Mode they draw at the game's 640x480 and gamescope scales the result, so CRT presets show moiré there; `RECOMP_PRESENT_SURFACE=window` in `config/launch.env` draws them at the window's size instead. The keyboard is on by default, as on Windows; `RECOMP_KEYBOARD=0` in `config/launch.env` turns it off. `./install.sh --steam` in the unpacked bundle installs it to `~/Games/BLiNX2-linux` with versions, patches and rollback, as the Proton bundle does; `--migrate` first copies the saves, settings, texture packs and launch settings of the Proton install in `~/Games/BLiNX2`, which keeps working (the bundle's README.txt has the details, and the shortcut take-over). Start it from its Steam shortcut: started outside Steam, Steam's desktop controller layout turns the Deck's controls into keys, and the game shows a notice saying so. Not in the wizard yet. |
+| Steam Deck, Linux (native, testing) | Direct3D 11 (DXVK-native, Vulkan) | Builds by hand (not in the wizard yet); the attract run matches the reference frames. Install and migration: [docs/playing.md](docs/playing.md#platforms). |
 
 Top known issues (all of them: [docs/playing.md](docs/playing.md#known-issues)):
 
@@ -88,7 +139,7 @@ Top known issues (all of them: [docs/playing.md](docs/playing.md#known-issues)):
 - On a Mac, one scripted run crashed in stage 5-1 after about 90 s; it is
   being investigated.
 
-## Showcase
+## Features in detail
 
 ![Stick on the rocks of stage 3, with the time panel at the top left and the radar at the bottom left](docs/images/stage3.png)
 
@@ -101,8 +152,8 @@ Top known issues (all of them: [docs/playing.md](docs/playing.md#known-issues)):
 F10 on the keyboard (Guide+A or Back+L3 held on a pad) opens a menu over the
 game while it keeps running. Its pages: Render (scale, aspect, filtering),
 Shaders, Pack (the HUD pack), Audio (the master volume), Game (the game's
-language), Mods, Stats, Controls, Saves and Files. Most settings apply at once; Save keeps what you
-changed.
+language), Mods, Stats, Controls, Saves and Files. Most settings apply at
+once; Save keeps what you changed.
 
 ![The in-game menu's Render page over the attract demo](docs/images/menu.png)
 
@@ -116,7 +167,7 @@ builds.
 
 | Mod | Menu page | What it does | Default |
 |---|---|---|---|
-| **Render scale** | Render | Draws the 3D at 1 to 4 times the Xbox's 640x480: sharper, slower. | 1 |
+| **Render scale** | Render | Draws the 3D at a whole multiple of the Xbox's 640x480, with no fixed top: sharper, slower. | 1 |
 | **Aspect ratio** | Render | Widescreen: 16:9, 16:10 or 21:9 show more of the stage at the sides instead of stretching it (from the next start). | 4:3 |
 | **Anisotropic filtering** | Render | Sharper ground and walls seen at a slant: 2, 4, 8 or 16. | 0 |
 | **Overscan crop** | Render | Crops the border an old TV hid, and zooms the rest (4:3 only). | 0 |
@@ -222,8 +273,7 @@ the dialogue font at four times the Xbox's size, from your own game files
 first). Pack > Texture pack turns it off for a session. By hand:
 [the HUD texture pack](docs/playing.md#hud-texture-pack). A pack of every
 texture, the 3D world included, is
-[built by hand](docs/packaging.md#your-whole-game-texture-pack) (with CLI
-0.22 or later, the next pin move).
+[built by hand](docs/packaging.md#your-whole-game-texture-pack).
 
 ![The stage 3 time panel with the Xbox's HUD and with the sharper HUD](docs/images/pair-texture-pack.png)
 
@@ -361,7 +411,7 @@ The rest: [docs/playing.md](docs/playing.md#troubleshooting).
 ## Report a bug
 
 [Open a bug report](https://github.com/apexJCL/blinx2-recomp/issues/new?template=bug_report.yml):
-the form asks for what we need (your game version, the build version, where
+the form asks for what I need (your game version, the build version, where
 you play, your settings and the logs). Never attach game files, a disc
 image, a save or a built bundle.
 

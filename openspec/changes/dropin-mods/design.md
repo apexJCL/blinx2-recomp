@@ -130,7 +130,8 @@ syntax-checked only, never built or run (its commit message), so neither
 slot has passed `hooks.resolve` (a function start in the listing, not
 inside another function, one ret pop: `hooks.py:280-312`). Its spike run
 (section 3 of its tasks) has not started. It is the source for the
-external package (D16); task 0.1 checks both slots before P1.
+external package (D16). Task 0.1 has checked both slots: `hooks.resolve`
+refused them until `no_st0` named them (D16).
 
 ## Goals / Non-Goals
 
@@ -337,7 +338,7 @@ fingerprints = ["771b8b6347d6f4348b79911210c1e17f7a1cd1fbfd3356d56bebee74f04bf74
 
 [requires]
 mod_api = 4                   # hooks (demo_shuffle_mod.c:58); any third-party
-                              # package also needs a toolkit at API 13 (D11)
+                              # package also needs a toolkit at API 14 (D11)
 
 [names]
 uses = []
@@ -381,6 +382,7 @@ note = "bytes of demo_play_load's path buffer at [esp]"
 [hooks]
 functions = ["name:demo_play_load", "name:file_read_into"]
 skip = []                     # both are pre/post hooks; neither replaces a body
+no_st0 = ["name:demo_play_load", "name:file_read_into"]   # task 0.1: neither returns a float
 
 [build]
 sources = ["src/demo_shuffle_mod.c", "src/demo_shuffle_logic.c"]
@@ -617,7 +619,7 @@ void xbr_mods_register(void)
         if ((t[n] = s_entries[i].get()) != NULL)
             third[n++] = s_entries[i].third;
     t[n] = NULL;
-#if XBOX_MOD_API_VERSION >= 13
+#if XBOX_MOD_API_VERSION >= 14
     xbox_mod_register_origins(third);
 #endif
     xbox_mod_register_table(t);
@@ -642,22 +644,63 @@ and `<out>/mods/xbr_mods.cmake`: the source list, per-source include dirs
 and defines, `XBR_HAVE_MOD_TABLE=1`, and, when any package has `[[env]]`
 rows, the folder of `recomp_env_mods.h` (D7).
 
+**The list format** is schema 1, as the toolkit defines it in
+`docs/runtime/mods.md` ("The list file") and `cmake/xboxrecomp_mods.cmake`
+(P0b). It is the contract P1a's generator (task 2.11) emits: CMake that only
+sets variables, `XBR_MODS_SCHEMA` (`1`; another value stops the
+configure), `XBR_MODS_TABLE`, `XBR_MODS_PACKAGES` in `(order, id)` order,
+and per package `XBR_MODS_PKG_<id>_DIR`, `_SOURCES`, `_INCLUDES` and
+`_DEFINES`, every one set (`""` for none) so nothing of the same name in
+the caller's scope leaks in; optionally `XBR_MODS_ENV_HEADER`,
+`XBR_MODS_REQUIRED_SLOTS` (`mod|VA|name` per slot a built-in needs) and
+`XBR_MODS_SLOTS_FILE`. A relative path is relative to the list file's
+folder, a package's sources and include dirs to its `DIR`. The toolkit
+`include()`s the file, so it runs as CMake code: the CLI writes only ids
+that passed D10's C-identifier check and escapes every path and define it
+writes (`\`, `"`, `$` and `;`), so a folder name cannot run a command or
+split a list.
+
 `xbr_mods_entries()` exists for the port (D15): until the last built-in is
 a package, the game merges the generated entries with its remaining
 hand-written ones into one table in `(order, id)` order and registers that,
 because the toolkit keeps only the last table it is given
 (`mod.c:1865-1868`). After the port the game calls `xbr_mods_register()`.
 
+**The merge is the toolkit's.** A game does not sort the two lists itself.
+It lists its own mods as `struct xbr_mod_entry` rows and calls
+`xbr_mods_register_with(own, n)`, an inline in `xbr_mods.h` under
+`XBR_HAVE_MOD_TABLE`, which passes them with the generated entries to
+`xbox_mod_register_merged(own, n_own, gen, n_gen)` in `mod.c`. It merges
+in `(order, id)` order, the game's own first on ties; marks only package
+entries third-party (the game's rows are never third-party, whatever
+their flag says); skips entries whose accessor gives NULL; registers the
+table and its origins in one call, replacing any given before; drops
+a game entry whose id is a package's, keeping the package's and logging
+it; and past `MOD_MAX` keeps the first entries in merged order and logs
+each one left out, as a long table does at init (-1 only for bad
+arguments). Why: a merge by hand
+ends in `xbox_mod_register_table`, which leaves the origins as they were
+(none, so every third-party package would run by default, or an earlier
+call's, which would mark the wrong entries). Merging by hand loses
+default-off (D11).
+
 The toolkit gains `cmake/xboxrecomp_mods.cmake` with
 `xboxrecomp_mods(<target>)`:
 
 - **Enhancements off.** With `XBOXRECOMP_ENHANCE` off it does nothing and
   defines nothing, so a `-DXBOXRECOMP_ENHANCE=OFF` build
-  (`blinx/CMakeLists.txt:66-68`) links as today. The game keeps its call
-  site under `RECOMP_ENV_HAVE_ENHANCE_KEYS`, and the generated body is
-  under the same guard.
-- **With the CLI.** It reads `XBR_MODS_CMAKE` (passed by the CLI as `-D`)
-  and adds what it lists to the target.
+  (`blinx/CMakeLists.txt:66-68`) links as today. No table is compiled, so
+  `xbr_mods_register()` and `xbr_mods_entries()` do not exist: the game's
+  call sits under `#ifdef XBR_HAVE_MOD_TABLE`, which the function defines
+  only when it adds the table. The generated body keeps its
+  `RECOMP_ENV_HAVE_ENHANCE_KEYS` guard.
+- **Which list.** `XBR_MODS_CMAKE` first, then the game's tracked
+  `<game root>/mods/xbr_mods.builtin.cmake`; with neither it stops. Its
+  `LIST`, `BUILTIN` and `SLOTS` arguments stand in for the tracked table
+  and the slot file in tests only; `XBR_MODS_CMAKE` still wins over them.
+- **With the CLI.** It reads `XBR_MODS_CMAKE` (passed by the CLI as `-D`;
+  a relative path is the build tree's) and adds what it lists to the
+  target.
 - **Without the CLI.** With `XBR_MODS_CMAKE` unset it falls back to the
   game's tracked built-in table, `<game>/mods/xbr_mods.builtin.cmake` and
   `xbr_mods.builtin.c`, which `<game> mods generate --builtin` writes
@@ -677,9 +720,11 @@ The toolkit gains `cmake/xboxrecomp_mods.cmake` with
     the new CLI. That round empties the list (task 4.7).
   - **A missing slot fails loudly.** `xbr_mods.builtin.cmake` also lists
     each built-in's required slots (VA and name). `xboxrecomp_mods()`
-    checks at configure time that `gen/recomp_hook_slots.c` defines a
-    wrapper for each and stops with a message naming the mod and the VA
-    when one is missing; the game's pytest makes the same check. A build
+    checks at configure time that the slot file,
+    `<game root>/src/recomp/gen/recomp_hook_slots.c` unless the list names
+    another, has each slot's row (the `{ 0x%08Xu,` text the CLI's slot
+    writer emits) and stops with a message naming the mod and the VA when
+    one is missing; the game's pytest makes the same check. A build
     at an old pin, or a hand configure over a stale `gen/`, then fails
     instead of shipping a mod that does nothing. Third-party mods on iOS need
   `<game> mods generate --out DIR` and `-DXBR_MODS_CMAKE=DIR/xbr_mods.cmake`
@@ -689,11 +734,28 @@ The toolkit gains `cmake/xboxrecomp_mods.cmake` with
   sit in the mods folder, outside all of them (in the user's home, D3),
   and their `__FILE__` and debug info would carry that absolute path into
   the exe, which breaks reproducibility and leaks the player's home
-  folder into a bundle. `xboxrecomp_mods()` adds
-  `-ffile-prefix-map=<mods-dir>=mods` to the package sources, and
-  `<out>/mods=mods-gen` when the generated folder is outside the game
-  root; `xbr_mods.cmake` names both folders. A test checks that the
-  built exe holds no byte string of the mods folder's path.
+  folder into a bundle. A prefix map alone is not enough: CMake names
+  objects after the source's full path, and a `-g` link's macOS debug
+  map and a Windows PDB's module list record those names. So a package,
+  the generated table and the env header that sit outside both the game
+  tree and the build tree are first copied, only when they changed, into
+  `<build>/xbr_mods/t/<target>/pkg/<id>/`, `<build>/xbr_mods/t/<target>/gen/`
+  and `<build>/xbr_mods/env/` (per target under `t/`, so no target name
+  can meet another's stage), and compiled from there, with
+  `-ffile-prefix-map` so `__FILE__` and the debug info read `mods/<id>/…`
+  and `mods-gen/…`. No byte of the player's mods-folder path reaches the
+  exe, its debug map or a PDB. The build tree's own path may appear, as
+  for any game source; `reproducible.cmake` handles it as today. The
+  copies leave out dot entries (a package's `.git`) and linked folders
+  (with a warning), and `xboxrecomp_mods()` refuses an id that is not a C
+  identifier before it stages or prunes anything. The
+  copies are pruned before staging (so a case-only rename on APFS or NTFS
+  is copied afresh): a file the original package loses, and a package
+  that leaves the build set, leave the staged folder too, so a stale
+  copy is never compiled. A package inside the game tree or the build
+  tree is compiled in place. A
+  test builds a `-g` binary from a folder beside the build tree and finds
+  no byte of that folder's path in it.
 - **Env rows.** When the list names an env header it adds that folder with
   `target_include_directories(recomp_env PUBLIC ...)` and defines
   `RECOMP_ENV_HAVE_MOD_KEYS` on `recomp_env` PUBLIC, the same way a game
@@ -777,7 +839,10 @@ toolkit's table.
 - A third-party row's `name` must be `RECOMP_<ID>` or start with
   `RECOMP_<ID>_` (`<ID>` is the package id in upper case), and its `id`
   likewise `<ID>` or `<ID>_…`, so no package can take a toolkit or game
-  key. A clash with an existing row skips the package (D4).
+  key. A clash with an existing row skips the package (D4). That rule
+  is for CONFIG rows. TRACE and DEBUG rows name a lowercase token, as
+  the toolkit's do (`"flip"`): a third-party token is `<id>` or starts
+  with `<id>_`, in `[a-z0-9_]+` (amended after P1a, 2026-12-05).
 - A third-party package lists its rows in its README; `mods check`
   verifies they are there. This is a new rule beside CLAUDE.md's (game
   keys in `recomp_env_game.h`, a row in the game's `docs/env.md`), for
@@ -788,6 +853,14 @@ toolkit's table.
   those TUs (D9).
 
 ### D8. The CLI surface
+
+A package's settings are written as quoted flat keys under `[mods]`,
+`"<id>.<name>" = …`, never as a `[mods.<id>]` table: TOML cannot hold
+the `mods.<id> = true|false` switch beside a table of the same name,
+and the toolkit's reader treats `[mods]` as flat (amended after P1a,
+2026-12-05). In a git checkout the default mods folder is
+`<git-dir>/xbr/mods`, so each worktree has its own, and `git worktree
+remove` deletes it; the wizard passes the player's settings folder.
 
 `<game> mods`, plural, is the package manager. cli-namespaces' `mod` stays
 the authoring namespace (`hooks`, `hud-map`, `symbols`). This change takes
@@ -831,14 +904,19 @@ reads, with the type the config file needs:
 
 - **Third-party packages: `mods.<id>`**, a TOML boolean under `[mods]`.
   It is the in-game Mods page's key and, when false, the mod is not
-  inited at all (`mod.c:2139-2142`). From API 13 it defaults to false for
+  inited at all (`mod.c:2139-2142`). From API 14 it defaults to false for
   a third-party entry, and `true` also means its enable setting is on
   unless the config sets that setting itself (D11). So one key means
   running, with no descriptor needed and before the mod's first build:
   demo_shuffle's enable is an ENUM, LIVE, default off, which today's
   init rule (`mod.c:1888-1902`) would leave dormant or not inited.
   `enable` writes `<id> = true`, `disable` writes `<id> = false`. Either
-  applies at the next start.
+  applies at the next start. The game's own Mods page writes the same
+  key for a third-party mod: `true` when switched on, the key removed
+  when switched off, since absence is off (D11). When a third-party
+  mod's enable is forced (its env row, or `display.aspect`), its toggle
+  in the game follows `mods.<id>` alone and moves only that key; Save
+  never writes the forced setting (D11).
 - **Built-ins: the enable setting** named by the manifest's `[mod]
   enable` (D2), typed by its kind: a TOML boolean for `bool` (a string
   there is ignored, `mod.c:1148-1157`), the `on` or `off` string for
@@ -886,7 +964,7 @@ host:
 |---|---|---|
 | enable / disable | none: one config line | at the next game start (`mods.<id>`), or at once through the game's own Mods page |
 | add / remove, no new slot, name or env row | compile the package, regenerate `xbr_mods.c`, relink | next build |
-| add / remove with a new slot | `hooks` and `recomp`, then two generated TUs and the link (D12) | next build |
+| add / remove with a new slot | `hooks` and `recomp`, then two generated TUs and the link (D12); for a function a symbol map names, `recomp_funcs.h`, the dispatch table and its callers' chunks change, so every chunk recompiles (D12 A) | next build |
 | add / remove with a new name or release row | `hooks` (when any `name:` entry exists) and `recomp`, then what changed | next build |
 | add / remove with a seed | the full analyze and `recomp` | next build |
 | add / remove with `[[env]]` rows | as above, plus every TU that includes `recomp_env.h` (72 in the toolkit, and the game's) | next build |
@@ -896,8 +974,9 @@ Port names land in `config/names.toml` form and are read inside
 `xboxrecomp-cli/src/xboxrecomp_cli/pipeline.py:624-636`), and `name:`
 hook entries resolve through them (`hooks.py:216-221`). The `names`
 stage is something else: it merges Ghidra's and the symbol map's names
-into `functions.json` (`pipeline.py:164-184`, `:906-908`) and reruns only
-when those inputs move.
+into `functions.json` (`pipeline.py:164-184`, `:906-908`). A change to
+its Ghidra inputs reruns the whole analysis, and an edited symbol map
+reruns `recomp` alone (D12 D).
 
 **Rebuild cost class.** Each package has one, from its manifest alone,
 so the wizard can warn before the player adds or removes it (the user,
@@ -940,7 +1019,7 @@ chain walk (`mod.c:392-413`). The P0 microbenchmark measures it;
   package without `homepage`;
 - another game, a `kind` other than `source`, a `mod_api` above the
   toolkit's (read from `<tk>/src/enhance/mod.h`), a third-party package
-  on a toolkit below API 13 (D11);
+  on a toolkit below API 14 (D11);
 - a file outside D2's types and places, a symlink, a path that escapes
   the folder, a file over 1 MiB, more than 2,000 files;
 - likely game data: an `XBEH` header, an XISO or ISO signature, files
@@ -997,24 +1076,51 @@ nothing" line stays true.
 
 ### D11. Stock, goldens and modded builds
 
-- **Defaults, enforced where the mod starts.** API v13 adds
+- **Defaults, enforced where the mod starts.** API v14 adds
   `xbox_mod_register_origins(const unsigned char *third)`, a flag per
-  table entry. For a third-party entry the toolkit reads `mods.<id>` with
-  a default of false instead of true (`mod.c:2139-2142`), so a
+  table entry, and no `struct xbox_mod_api` member. (v13 went to another
+  change first: `host_image` and `file_read`, appended for a game's
+  branding mod. `file_read`, which sees and may change the bytes of a
+  guest file as it is read, could serve file-redirect mods later.) For
+  a third-party entry the toolkit reads `mods.<id>` with a default of
+  false instead of true (`mod.c:2139-2142`), so a
   third-party mod is not inited unless the config turns it on, whatever
   its descriptor says and whether or not it has one. When `mods.<id>` is
   true for a third-party entry and the config does not set its enable
   setting, the toolkit takes that setting as on (its kind's on value:
   true, or for an ENUM its first choice that is not the default), so
   turning the mod on runs it. A player who sets the enable setting
-  itself, in the config or the game's Mods page, still wins. The manifest's
-  `default = "off"` is then a checked statement, not the mechanism. The
-  CLI refuses a third-party package on a toolkit below API 13, where
+  itself, in the config or the game's Mods page, still wins: an enable
+  line in the config, the setting's env row, and `display.aspect` at 4:3
+  for a setting that follows the aspect (`XBOX_SET_FOLLOWS_ASPECT`) all
+  beat `mods.<id> = true`. The manifest's `default = "off"` is then a
+  checked statement, not the mechanism. The
+  CLI refuses a third-party package on a toolkit below API 14, where
   this rule does not exist (BLiNX 1's pinned toolkit is API 11,
   `blinx/external/xboxrecomp/src/enhance/mod.h:59`; players get mods only
   after the push round moves the pin).
+- **The game's Mods page.** For a third-party mod its toggle writes
+  `mods.<id>`: `true` when switched on, and when switched off the key is
+  removed, since absence is off (`false` only when the defaults file sets
+  it true). "Reset everything" returns a third-party mod to its stock,
+  which is the defaults file's `mods.<id>` when it has one and otherwise
+  false, so a stock reset leaves third-party mods off. When the enable
+  setting is forced, by its env row or by `display.aspect`
+  (`XBOX_SET_FOLLOWS_ASPECT`), the toggle follows `mods.<id>`
+  (`xbox_mod_switched(i)`), not the forced setting. Switching it moves
+  only `mods.<id>`, and the mod's state becomes RESTART, ON, OFF or a
+  live switch as for any toggle; Save writes only `mods.<id>`, never the
+  forced setting. Whether the mod runs is still decided by the
+  precedence above: with the enable forced off, `mods.<id> = true` does
+  not start it.
+- **Registration with hand-written mods.** A game that keeps
+  hand-written mods beside packages registers through
+  `xbr_mods_register_with()` or `xbox_mod_register_merged()` (D5), which
+  set the table and the origins together. `xbox_mod_register_table`
+  leaves the origins as they were, so a hand merge registered through it
+  loses default-off.
 - **`mods=` token.** The token prints a third-party mod as `name*`.
-  Below v13 the generated table skips the origins call and the token
+  Below v14 the generated table skips the origins call and the token
   prints as now (built-ins only, by the rule above).
 - **Goldens.** `build`, `package` and `bench golden` write a build record
   beside the exe, `xbr_mods.json`: the build set's ids, origins,
@@ -1085,6 +1191,16 @@ Decisions:
 - **A (toolkit).** The header declares the wrapper name, not `_gen`, and
   skips the manual duplicate for wrapped addresses. A slot change then
   rewrites one chunk and the slot file.
+  - **Caveat: named functions.** The header stays byte-identical only
+    when the slotted function is emitted under its `sub_XXXXXXXX` name. A
+    function a symbol map names is renamed to `sub_X` when it gets a slot,
+    so adding or removing its slot changes the header, the dispatch table
+    and its callers' chunks, and every chunk recompiles. BLiNX 1 has no
+    map, so all its slots take the cheap path. BLiNX 2 has one: 9 of its
+    16 current slots are on named functions, `hud_sprite_add_a` (747
+    callers) among them. The fix is a follow-up (task 1.15): the slot and
+    its wrapper keep the generated name, or `apply_symbols` never names a
+    VA the hook list holds.
 - **B (CLI).** `recomp_hook_slots.c` is written only when it changed
   (`pipeline.py:647-650` writes it every time today; on an annotated game
   `annotate_gen` restores its mtime afterwards, as above).
@@ -1093,31 +1209,51 @@ Decisions:
   whose bytes changed after annotation, since the translator's own answer
   is "changed" for every annotated chunk there.
 - **D (CLI).** Stage-scoped staleness. The generation key keeps one digest
-  per stage input group. When only the hook inputs moved, `package` runs
-  `hooks` and `recomp`. When only the port names or a release map moved
+  per stage input group: analysis, names (the symbol map), hooks and
+  recomp. When only the hook inputs moved, `package` runs `hooks` and
+  `recomp`. When only the port names or a release map moved
   (`config/names.toml` form, where package `[[name]]` rows land), it runs
   `hooks` (when any `name:` entry exists, since those resolve through the
-  names) and `recomp`, which reads the names (`pipeline.py:624-636`). The
-  `names` stage, which merges Ghidra's and the symbol map's names into
-  `functions.json` (`pipeline.py:164-184`), reruns only for those inputs.
-  A full analyze runs when its own inputs move, seeds included.
+  names) and `recomp`, which reads the names (`pipeline.py:624-636`).
   `gen_stale_reasons` (`pipeline.py:808-834`) already names the fields.
-  - **The argv.** `gen_key` hashes the whole stage argv as one value
+  What P0c settled (CLI branch `dropin/stage-keys`):
+  - **Full reruns.** The XBE, the toolkit's `tools/`, seeds and the
+    analysis commands rerun everything, as before. So do the Ghidra
+    export, the game's `names_hooks` scripts and extra arguments given to
+    the `names` stage: `merge_names` cannot take a name back out of
+    `functions.json`, so only a fresh disasm gives what a full run gives.
+    Removing a symbol map reruns everything for the same reason.
+    `config/names.toml` is an analysis input too when a seed file has
+    rows by name.
+  - **Recomp alone.** An edited symbol map reruns `recomp` only, not the
+    `names` stage: `stage_recomp`'s `apply_symbols` resets the names the
+    map gave and applies it again, while `merge_names` and the names
+    hooks rerun over a `functions.json` that already holds the map's
+    names would not match a fresh disasm. Recomp's own inputs (the split,
+    `spin_waits`, the manual file when there is no slot, recomp's extra
+    arguments) rerun `recomp` alone.
+  - **The argv.** `gen_key` hashed the whole stage argv as one value
     (`pipeline.py:784-793`), and recomp's argv itself changes with the
     first hook entry: `--exclude-manual` switches from the manual file to
     `hooks.scan_path` (`pipeline.py:317-320`). Left so, a game gaining its
     first slot would rerun every stage. Each stage's argv goes into that
-    stage's own group, and recomp's `--exclude-manual` value is keyed by
-    the content it names, not by which path it is. If the scan file with
-    no wraps gives the same `gen/` as the manual file, recomp always gets
-    the scan path; task 2.2 checks that byte for byte, and otherwise the
-    first slot reruns `hooks` and `recomp` only, like any hook change.
+    stage's own group. The path choice stays as it was (the manual file
+    with no slot, the scan file with slots), and the key holds a
+    placeholder for it, since what the two files hold is already among
+    the inputs: on BLiNX 1 the scan file with no wraps and the manual file
+    give an identical `gen/`. A game's first slot reruns `hooks` and
+    `recomp` only, like any hook change.
+  - **The CLI's own code.** The CLI modules that write the slot table,
+    the slot and scan files, the names header and the comments are hashed
+    into the hooks and recomp groups, so a CLI change there reruns `hooks`
+    and `recomp` with the toolkit unchanged.
   - **Once per build folder.** The new key layout bumps
     `GEN_KEY_VERSION` (`pipeline.py:686`), and P0a changes the toolkit's
     `tools/`, which generate is keyed on. Every existing build folder
     therefore regenerates in full once, at the first build after the push
-    round that moves the pins. The CLI's changelog and `docs/wizard.md`
-    say so, and the wizard's plan already shows the stage.
+    round that moves the pins; any later key format change does the
+    same. The CLI's changelog and `docs/wizard.md` say so, and the
+    wizard's plan already shows the stage.
   This changes packaging's "Generated code is regenerated when its inputs
   change" requirement (one key, whole stage) into per-group keys, a
   MODIFIED delta in this change.
@@ -1130,8 +1266,11 @@ Decisions:
   (`openspec/specs/incremental-builds/spec.md:85`) for the new paths.
 - **ccache.** `--ccache` or `[build] ccache = "auto"`, off by default,
   passed as `CMAKE_C_COMPILER_LAUNCHER`, with `CCACHE_DIR` under the
-  build folder and a 3 GB cap. It does not replace A: a changed header
-  misses the cache for every chunk. Goldens stay on non-ccache builds
+  build folder and a 3 GB cap. The cache and the cap are per build
+  folder; two clones do not share hits. `package`'s compile key includes
+  whether ccache is on, so an exe built through the cache is never reused
+  by a build without it, or the other way. It does not replace A: a
+  changed header misses the cache for every chunk. Goldens stay on non-ccache builds
   until a ccache build is shown byte-identical (`cmake/reproducible.cmake`
   maps paths; ccache's one `base_dir` must be a common parent of the
   game, the toolkit and the mods folder, which sits outside both (D5):
@@ -1343,10 +1482,13 @@ speed_readout, soften, wide, stage_select, model_colors:
 `blinx/src/main.c:1020-1033`) differs from the port order. So:
 
 1. The first port commit adds the `xboxrecomp_mods()` call and turns
-   `host_enhance_init`'s table into a merge: the generated
-   `xbr_mods_entries()` (D5) plus a hand-written list of the mods not yet
-   ported, each with its `order` from D4, sorted by `(order, id)` into one
-   table and registered once. With no package yet, the table is today's.
+   `host_enhance_init`'s table into a merge: a hand-written list of the
+   mods not yet ported, as `struct xbr_mod_entry` rows each with its
+   `order` from D4, passed to `xbr_mods_register_with()` (D5), which
+   merges it with the generated entries by `(order, id)` and registers
+   the table and its origins once. The game does not sort or call
+   `xbox_mod_register_table` itself. With no package yet, the table is
+   today's.
 2. Each port commit moves one mod from the hand list into a package. The
    merged table keeps today's order throughout.
 3. The soften commit, last, empties the hand list; the merge goes, and
@@ -1411,9 +1553,14 @@ spike as a third-party package that is **not** in the game repo:
   entries. Adding it is the tier-2 case (D9): it proves the names union
   and the slot path. On PAL it is skipped with "no placement for
   demo_play_load in pal-v3".
-- Both slots are checked by `hooks.resolve` before P1 (task 0.1). If
-  either is refused, the package uses `[hooks] seeds` or another hook
-  point, decided then.
+- Both slots were checked by `hooks.resolve` before P1 (task 0.1).
+  `hooks` refused both at first: the x87 walk cannot follow every path of
+  `demo_play_load` (it ends in the /GS cookie check) or `file_read_into`
+  (the file API calls), so it could not tell whether they return a float.
+  Neither does: the x87 stack is empty at each one's single `ret`. With
+  `[mods] no_st0` naming them,
+  both resolve (blinx `dropin/spikecheck` 8222863). The package carries it
+  as `[hooks] no_st0` (D2), which P1a's manifest keeps.
 - It is added through the wizard on each desktop platform: macOS (the
   Mac), Windows (native, on the PC), and Linux on the Linux/Proton host, where the
   wizard runs twice: once for the SteamOS target (Proton) and once for
@@ -1467,7 +1614,7 @@ spike as a third-party package that is **not** in the game repo:
   - `xboxrecomp-cli-wiki/Changing-game-logic.md:437` ("There's no mod
     file to drop into an installed game") and `:440` are rewritten.
   - `xboxrecomp-cli-wiki/Mods.md`, `Writing-a-mod.md` and
-    `Mod-API-reference.md` describe packages, `mods new` and v13.
+    `Mod-API-reference.md` describe packages, `mods new` and v14.
   - The BLiNX 1 per-mod pages (`Draw-distance.md`, `Clamp-diagonal-speed.md`,
     `Speed-readout.md`, `Stage-select.md`, `Wide-screen-fixes.md`,
     `Model-colour-fix.md`, `Soften-filter.md`, `Mods.md`) point at the
@@ -1522,7 +1669,9 @@ other (the native build links against the sniper sysroot).
 
 - **A slot add still costs a full recomp** (about a minute on the dev
   Mac, unmeasured on player hardware). Accepted for v1; the hookable-set
-  spike is the way out if it hurts.
+  spike is the way out if it hurts. On a game with a symbol map, a slot
+  on a named function also recompiles every chunk until task 1.15 lands
+  (D12 A).
 - **Native code from strangers.** No sandbox. Mitigated by the warning,
   the source shown, the pinned sha, no auto-update, default off enforced
   at start (D11).
@@ -1597,6 +1746,18 @@ OS build and every game's goldens belong to the release round. Each
 merge's body says which gates the round covers. One targeted exception is
 stated where it applies (P0a).
 
+Practical limits found in P0:
+
+- BLiNX 1 has no `golden.json` yet, so a BLiNX 1 golden gate cannot run.
+  P0a's gate replaces it (below); BLiNX 1 goldens are owed when
+  `golden.json` exists.
+- `bench integrate --golden` refuses a detached worktree. An agent in its
+  own worktree runs `bench build`, then `bench golden` or `bench run`,
+  with the build-host environment set; `integrate` stays the
+  orchestrator's step after a merge.
+- The full POSIX ctest run needs about 7 GB of disk: check `df -h`
+  against the Mac's 40 GB floor first.
+
 Every merge: a review, fixes back to the branch's agent, a squash
 merge (`area: what changed`, the body naming the branch and tip sha and
 the gates the round covers), the feature branch kept, `cat/TASKS.md`
@@ -1639,6 +1800,10 @@ the spike's entries. Both `demo_play_load` (0x7C9D0) and `file_read_into`
 (0xDDC00) must pass `hooks.resolve`. No build, no run. A refusal is
 settled before P1a fixes the manifest (seeds, or another hook point).
 
+Done: both pass once `[mods] no_st0` names them (blinx `dropin/spikecheck`
+8222863; D16). P1a's demo-shuffle manifest carries the same list as
+`[hooks] no_st0`.
+
 ### P0. Incremental regeneration and the toolkit base
 
 Parallel, three agents:
@@ -1648,21 +1813,27 @@ Parallel, three agents:
   `tools/recomp/test_gen_incremental.py` pytest and its ctest wrapper.
   Gates: Mac build (`DEVELOPER_DIR=/Library/Developer/CommandLineTools`),
   `tests/posix_ctest.sh build/posix-ctest`, `pytest tools/recomp
-  tools/disasm`. It changes generated code: BLiNX 1 regenerated and built
-  on the Mac, its Metal goldens on the Mac and D3D11 goldens on the PC
-  (native when up on Windows, else `blinx1 bench golden` under Proton).
-  **Targeted exception:** the shared generator header changes every
+  tools/disasm`. It changes generated code. BLiNX 1 has no `golden.json`,
+  so its gate is: regenerate with the new generator; the `gen/` diff
+  limited to the files A is meant to change (the shared header), listed
+  in the merge body; every chunk's object byte-identical when compiled
+  against the old and the new header; and Metal and D3D11 boot smoke runs,
+  cited in the merge body. BLiNX 1 goldens are owed when `golden.json`
+  exists. **Targeted exception:** the shared generator header changes every
   game's `gen/`, so BLiNX 2 is regenerated and its goldens run too, on the
   PC (D3D11) and the Mac (Metal), stated as such in the merge body. No
   build-all: the round covers the other games and OSes.
 - **P0b, mod API and CMake** (`wt/dropin-modapi/xboxrecomp`, branch
-  `dropin/mod-api-13`): API v13 `xbox_mod_register_origins`, the
-  third-party `mods.<id>` default and the `name*` token,
+  `dropin/mod-api-13`, a name kept from before the renumbering): API v14
+  `xbox_mod_register_origins` (v13 went to `host_image` and `file_read`
+  first, D11), the third-party `mods.<id>` default, the Mods page's
+  toggle and the `name*` token,
   `cmake/xboxrecomp_mods.cmake` (fallback table, ENHANCE off, env slot),
   the `RECOMP_ENV_MOD_KEYS` slot in `recomp_env.h`, the hook
   microbenchmark ctest. Gates: Mac build, POSIX ctests (1.7, 1.9, 1.10,
   1.13). No goldens: nothing calls the new code until P1 and P2, and with
-  no origins call the toolkit behaves as at API 12.
+  no origins call the toolkit behaves as at API 12. The list format it
+  reads (D5, schema 1) is the contract P1a's generator emits.
 - **P0c, stage staleness** (`wt/dropin-stages/xboxrecomp-cli`, branch
   `dropin/stage-keys` off `main`): D12 B, C's CLI side and D, `--ccache`.
   Gates: `uv run pytest tests`, ruff check and format; the byte-identity

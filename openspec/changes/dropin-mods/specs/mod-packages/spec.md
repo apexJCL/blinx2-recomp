@@ -56,10 +56,14 @@ table, in `(order, id)` order, compiled into the game target through the
 toolkit's `xboxrecomp_mods()` CMake function. A game SHALL NOT keep a
 hand-written mod table once its port is done. A build that does not go
 through the CLI SHALL still register the game's built-in packages, from a
-tracked generated table the game keeps current. With the enhancements
-layer off, the function SHALL add nothing and the game SHALL build and
-link without mod code. A toolkit without the function SHALL stop the
-game's configure with a message, never build without mods.
+tracked generated table the game keeps current. The CLI's build-set
+list SHALL follow the toolkit's list format, schema 1, and, since the
+toolkit includes it as CMake code, SHALL hold only checked ids and
+escaped paths and defines. With the enhancements layer off, the function
+SHALL add nothing, the registration functions SHALL not exist, the game's
+call to them SHALL be compiled out, and the game SHALL build and link
+without mod code. A toolkit without the function SHALL stop the game's
+configure with a message, never build without mods.
 
 #### Scenario: A package added
 - **WHEN** a package is added and the game is rebuilt
@@ -87,7 +91,11 @@ game's configure with a message, never build without mods.
 
 #### Scenario: Enhancements off
 - **WHEN** the game is configured with `-DXBOXRECOMP_ENHANCE=OFF`
-- **THEN** it builds and links, and no mod source is compiled
+- **THEN** it builds and links, no mod source is compiled, and the game's registration call sits under `XBR_HAVE_MOD_TABLE`, which is not defined
+
+#### Scenario: A list with an awkward path
+- **WHEN** the player's mods folder path holds a space, a quote, a `$` or a `;`
+- **THEN** the generated list configures as written, and no part of the path runs as CMake code
 
 ### Requirement: Hook slots and names merge from the build set
 The build's hook slots SHALL be the game's own entries plus each package's,
@@ -149,8 +157,8 @@ symbol.
 - **THEN** `mods check --compile` refuses it, and a build with it fails naming the package before the link
 
 #### Scenario: The player's folders stay out of the exe
-- **WHEN** a third-party package from a mods folder in the player's home is built in
-- **THEN** the built exe holds no byte of that folder's path
+- **WHEN** a third-party package from a mods folder in the player's home is built in, with debug info
+- **THEN** the built exe, its debug map and a PDB hold no byte of that folder's path; the build tree's own path may appear, as for any game source
 
 #### Scenario: An unprefixed helper
 - **WHEN** a third-party package `demo_shuffle` exports `state_init`
@@ -160,7 +168,17 @@ symbol.
 A third-party package SHALL default off, and a package whose manifest says
 otherwise SHALL be refused. The runtime SHALL hold a third-party mod off,
 not inited, unless the config turns it on, whatever its descriptor says.
-Third-party packages SHALL need a toolkit that has this rule. The `mods=`
+Third-party packages SHALL need a toolkit that has this rule (mod API
+14). A config enable line, the enable setting's env row, and a display
+aspect of 4:3 for a setting that follows it SHALL win over the mod's
+`mods.<id>` key. The game's Mods page SHALL write `mods.<id>` for a
+third-party mod, `true` when switched on and the key removed when
+switched off; its reset SHALL return a third-party mod to the defaults
+file's `mods.<id>`, or off when it has none; and a third-party toggle
+whose enable is forced SHALL follow and write only `mods.<id>`, never the
+forced setting. A game that keeps hand-written mods beside packages SHALL
+register both through the toolkit's merge, which sets the table and the
+origins together. The `mods=`
 token SHALL mark a running third-party mod. A golden SHALL refuse a run
 with a third-party mod on, and SHALL refuse an exe whose build record lists
 third-party packages unless told otherwise. A built-in package's golden
@@ -175,6 +193,22 @@ is only switched off.
 #### Scenario: One key turns a third-party mod on
 - **WHEN** the config sets `mods.demo_shuffle = true` and does not mention its enable setting, whose default is off
 - **THEN** the mod is inited with its enable on, and the token reads `mods=demo_shuffle*`
+
+#### Scenario: Switched in the game
+- **WHEN** the player switches demo_shuffle on, then off, on the game's Mods page
+- **THEN** the user config holds `mods.demo_shuffle = true`, then no `mods.demo_shuffle` key, and the mod is off at the next start
+
+#### Scenario: Reset in the game
+- **WHEN** the player picks "Reset everything" on the game's Mods page
+- **THEN** every third-party mod the defaults file does not turn on is off
+
+#### Scenario: A forced enable
+- **WHEN** a third-party mod's enable setting is set by its env row
+- **THEN** its toggle on the game's Mods page shows `mods.<id>`, switching it changes only `mods.<id>`, and Save writes only that key
+
+#### Scenario: Hand-written mods beside packages
+- **WHEN** a game registers its own hand-written mods and a third-party package through `xbr_mods_register_with`
+- **THEN** one table in `(order, id)` order is registered, only the package is marked third-party, and it is off unless `mods.<id>` turns it on
 
 #### Scenario: A third-party mod on in a golden
 - **WHEN** a golden run's token reads `mods=demo_shuffle*`

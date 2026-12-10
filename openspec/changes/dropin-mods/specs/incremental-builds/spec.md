@@ -2,12 +2,16 @@
 
 ### Requirement: A hook-slot change rebuilds only what it touches
 The generator's shared header SHALL NOT depend on which functions carry a
-hook slot. Adding or removing one slot SHALL rewrite only the chunk that
-defines that function and the slot file, and every generated file whose
-bytes do not change SHALL keep its modification time.
+hook slot, for a function emitted under its `sub_XXXXXXXX` name. Adding
+or removing one such slot SHALL rewrite only the chunk that defines that
+function and the slot file, and every generated file whose bytes do not
+change SHALL keep its modification time. A function a symbol map names
+is renamed when slotted, so its slot also changes the header, the
+dispatch table and its callers' chunks; that is a known gap, recorded as
+a follow-up.
 
 #### Scenario: One slot added
-- **WHEN** a package adds one hook slot and the game regenerates
+- **WHEN** a package adds one hook slot on a function emitted as `sub_XXXXXXXX` and the game regenerates
 - **THEN** `recomp_funcs.h` is byte-identical, one chunk and `recomp_hook_slots.c` change, and the build compiles those two units and links
 
 #### Scenario: A repeat run
@@ -22,9 +26,14 @@ bytes do not change SHALL keep its modification time.
 When only the hook inputs changed, `package` SHALL run the `hooks` and
 `recomp` stages and reuse the rest of the analysis. When only the port
 names or release maps changed, it SHALL run `hooks` (when any `name:` entry
-exists) and `recomp`. The `names` stage SHALL rerun only when its Ghidra or
-symbol-map inputs change. The `gen/` a partial rerun leaves SHALL be
-byte-identical to a full `analyze` and `recomp` of the same inputs.
+exists) and `recomp`. When only the symbol map or recomp's own inputs
+changed, it SHALL run `recomp` alone. A change to the Ghidra export, the
+names hooks, the `names` stage's extra arguments, or a removed symbol
+map SHALL rerun the whole analysis, since a name cannot be taken back
+out of the analysis without a fresh disassembly. A change to the CLI's
+own code that writes the slot and names files SHALL rerun `hooks` and
+`recomp`. The `gen/` a partial rerun leaves SHALL be byte-identical to a
+full `analyze` and `recomp` of the same inputs.
 
 #### Scenario: A hook-only change
 - **WHEN** a package with a new hook entry is added and nothing else changes
@@ -33,6 +42,14 @@ byte-identical to a full `analyze` and `recomp` of the same inputs.
 #### Scenario: A names-only change
 - **WHEN** a package adds a `[[name]]` row and nothing else changes
 - **THEN** the plan lists `hooks` and `recomp`, not the `names` stage
+
+#### Scenario: An edited symbol map
+- **WHEN** only the game's symbol map changes
+- **THEN** the plan lists `recomp` alone
+
+#### Scenario: A removed symbol map
+- **WHEN** the game stops using a symbol map
+- **THEN** the plan reruns the whole analysis
 
 #### Scenario: A game's first hook slot
 - **WHEN** a game with no hook slot gains its first one, from a package or its own list, and nothing else changes
@@ -45,7 +62,9 @@ byte-identical to a full `analyze` and `recomp` of the same inputs.
 ### Requirement: ccache is optional and off by default
 The CLI SHALL pass a compiler launcher only when ccache is asked for, and
 goldens SHALL run on builds without it until a ccache build is shown
-byte-identical.
+byte-identical. The cache and its cap SHALL be per build folder, and the
+compile key SHALL include whether ccache is on, so an exe built through
+the cache is not reused by a build without it.
 
 #### Scenario: Default
 - **WHEN** a build runs with no ccache setting

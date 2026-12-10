@@ -41,7 +41,7 @@ the orchestrator, not a workaround.
   - Verdict (p04), partial: the warp puts player 0 at the focus, near
     (60, -90, -1000) and far (931, -380, -408), and the player moves on
     from there; the next dumped frame shows the camera behind the player
-    (`runs/ITEM/p04/`). Landing collision at the far point was not
+    (`D:\bench\archive\ITEM/p04/`). Landing collision at the far point was not
     checked: the focus there is in the air.
 - [x] 0.4 **Stage index at setup entry.** Log `0xB871AC` and `0xB87168`
   at the wrapper's pre call for a stage start, a retry and a switch.

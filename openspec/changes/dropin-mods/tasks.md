@@ -13,44 +13,68 @@ release round covers. CLI squash merges use the noreply identity.
 Runs and locks: Mac builds under `~/.recomp-mac.lock`, silent
 (`SDL_AUDIODRIVER=dummy`). The Linux/Proton runs under `~/.recomp-run.lock`. Frame
 dumps and A/B captures go to the PC (`D:\bench\scratch\dropin-mods-bench`)
-when it is up on Windows; `df -h` before any Mac job over 1 GB.
+when it is up on Windows; `df -h` before any Mac job over 1 GB. The full
+POSIX ctest run needs about 7 GB: check the Mac's 40 GB floor first.
+`bench integrate --golden` refuses a detached worktree: an agent runs
+`bench build`, then `bench golden` or `bench run`, with the build-host
+environment set. BLiNX 1 has no `golden.json` yet (1.5; design.md,
+Execution plan).
 
 ## 0. Before P1
 
-- [ ] 0.1 The spike's slots: in `wt/dropin-spikecheck/blinx`, on a branch
+- [x] 0.1 The spike's slots: in `wt/dropin-spikecheck/blinx`, on a branch
   off blinx `spike/logic-mod-example` 999cb1e, run `blinx1 hooks` with the
   local CLI. `demo_play_load` (0x7C9D0) and `file_read_into` (0xDDC00)
   both pass `hooks.resolve`, or the refusal and its fix (seed or another
   hook point) are recorded in TASKS.md before P1a fixes the manifest.
+  Done: both slots needed `[mods] no_st0 = ["name:demo_play_load",
+  "name:file_read_into"]` (the x87 walk could not prove either returns no
+  float; neither does), then both resolve (blinx `dropin/spikecheck`
+  8222863). P1a's demo-shuffle manifest carries it as `[hooks] no_st0`
+  (design.md D2, D16).
 
 ## 1. Toolkit (P0a, P0b)
 
-- [ ] 1.1 `translator.py`: `recomp_funcs.h` declares a wrapped function's
+- [x] 1.1 `translator.py`: `recomp_funcs.h` declares a wrapped function's
   wrapper name, not `sub_X_gen`, and skips the manual duplicate for wrapped
   addresses (D12 A). Gate: `pytest tools/recomp tools/disasm`.
-- [ ] 1.2 `translator.py`: the chunk and stub log lines say "Wrote" or
+- [x] 1.2 `translator.py`: the chunk and stub log lines say "Wrote" or
   "unchanged" from `write_if_changed`'s result (D12 C, the translator's
   side). Gate: pytest.
-- [ ] 1.3 `tools/recomp/test_gen_incremental.py` (the translator's own
+- [x] 1.3 `tools/recomp/test_gen_incremental.py` (the translator's own
   path, no symbols map): a second identical run changes no mtime; adding a
   wrapper changes only that function's chunk and leaves `recomp_funcs.h`
   byte-identical; removing it restores the bytes; the fixture chunks, a
   slot file in `hooks.slots_c` form and a stub `recomp_hook.h` compile and
   link. Gate: pytest.
-- [ ] 1.4 `tests/gen_incremental/`: a ctest that runs 1.3, SKIP 77 without
+- [x] 1.4 `tests/gen_incremental/`: a ctest that runs 1.3, SKIP 77 without
   a compiler (as `tests/lf_attrs`). Gate: `tests/posix_ctest.sh
   build/posix-ctest`, 0 FAIL.
-- [ ] 1.5 Regenerate BLiNX 1 with 1.1 and build on the Mac; Metal goldens
-  on the Mac, D3D11 goldens on the PC. Targeted exception (the shared
-  header changes every game's `gen/`): BLiNX 2 regenerated, Metal and
-  D3D11 goldens, stated in the merge body. No build-all.
-- [ ] 1.6 Mod API v13: `xbox_mod_register_origins(const unsigned char *)`
-  before `xbox_mod_register_table`; a third-party entry reads `mods.<id>`
-  with a default of false (D11), and `mods.<id> = true` turns its enable
-  setting on when the config does not set it (D11, D8); the `mods=` token
-  prints a third-party mod as `name*`. Changelog row in `mod.h`. Gate:
-  Mac build.
-- [ ] 1.7 `tests/mod_origin/`: a third-party mod with no config entry is
+- [x] 1.5 Regenerate BLiNX 1 with 1.1 and build on the Mac. BLiNX 1 has
+  no `golden.json`, so instead of its goldens: the `gen/` diff limited to
+  the expected files; every chunk's object byte-identical compiled
+  against the old and the new header; Metal and D3D11 boot smoke runs,
+  cited in the merge body. BLiNX 1 goldens are owed when `golden.json`
+  exists. Targeted exception (the shared header changes every game's
+  `gen/`): BLiNX 2 regenerated, Metal and D3D11 goldens, stated in the
+  merge body. No build-all.
+- [x] 1.6 Mod API v14 (v13 is `host_image` and `file_read`, from another
+  change; v14 appends no member; branch `dropin/mod-api-13`):
+  `xbox_mod_register_origins(const unsigned char *)` before
+  `xbox_mod_register_table`; a third-party entry reads `mods.<id>` with a
+  default of false (D11), and `mods.<id> = true` turns its enable setting
+  on when no config enable line, env row or `display.aspect` at 4:3 sets
+  it (D11, D8); the `mods=` token prints a third-party mod as `name*`.
+  The game's Mods page writes `mods.<id>` for a third-party mod (`true`
+  on, the key removed off), "Reset everything" returns it to the
+  defaults file's `mods.<id>` or else off, and when the enable is forced
+  the toggle follows `mods.<id>` (`xbox_mod_switched(i)`) and Save writes
+  only that key (D11). `xbox_mod_register_merged()` and the inline
+  `xbr_mods_register_with()` merge a game's own entries with the
+  generated ones and register table and origins together (D5).
+  Changelog row in
+  `mod.h`. Gate: Mac build.
+- [x] 1.7 `tests/mod_origin/`: a third-party mod with no config entry is
   not inited (with a descriptor whose enable defaults on, with one whose
   enable is LIVE and the menu on, and with no descriptor); `mods.<id> =
   true` starts it and shows `name*`, including one whose enable is an
@@ -58,19 +82,25 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   line set off in the config wins over `mods.<id> = true`; off shows
   `none`; a table with no origins behaves and prints as API 12 did.
   Gate: ctest.
-- [ ] 1.8 `cmake/xboxrecomp_mods.cmake`: `xboxrecomp_mods(<target>)` reads
+- [x] 1.8 `cmake/xboxrecomp_mods.cmake`: `xboxrecomp_mods(<target>)` reads
   `XBR_MODS_CMAKE`; without it falls back to the game's tracked
-  `mods/xbr_mods.builtin.cmake`; with `XBOXRECOMP_ENHANCE` off does
-  nothing; adds the listed sources, per-source include dirs and defines,
-  and `XBR_HAVE_MOD_TABLE`; when the list names an env header, adds its
-  folder and `RECOMP_ENV_HAVE_MOD_KEYS` on `recomp_env` PUBLIC (D5, D7).
-  Ships `src/enhance/xbr_mods.h` (`struct xbr_mod_entry`, the two
-  prototypes). Adds `-ffile-prefix-map=<mods-dir>=mods` (and
-  `<out>/mods=mods-gen` when outside the game root) to package sources.
-  Checks at configure time that `gen/recomp_hook_slots.c` has every slot
-  the built-in table lists as required, and stops naming the mod and VA
-  when one is missing (D5).
-- [ ] 1.9 `tests/mods_cmake/`: a fixture game target with two packages
+  `mods/xbr_mods.builtin.cmake` (`LIST`, `BUILTIN` and `SLOTS` are for
+  tests); reads the list format, schema 1 (D5); with `XBOXRECOMP_ENHANCE`
+  off does nothing, so `xbr_mods_register()` does not exist and the
+  game's call sits under `#ifdef XBR_HAVE_MOD_TABLE`; adds the listed
+  sources, per-source include dirs and defines, and `XBR_HAVE_MOD_TABLE`;
+  when the list names an env header, adds its folder and
+  `RECOMP_ENV_HAVE_MOD_KEYS` on `recomp_env` PUBLIC (D5, D7). Ships
+  `src/enhance/xbr_mods.h` (`struct xbr_mod_entry`, the two prototypes).
+  Packages, the generated table and the env header outside both the game
+  tree and the build tree are copied into `<build>/xbr_mods/...` and
+  compiled from there with `-ffile-prefix-map` (`mods/<id>`,
+  `mods-gen`), so no byte of the mods folder's path reaches the exe, its
+  debug map or a PDB. Checks at configure time that the slot file
+  (`<game root>/src/recomp/gen/recomp_hook_slots.c` by default) has every
+  slot the built-in table lists as required, and stops naming the mod and
+  VA when one is missing (D5).
+- [x] 1.9 `tests/mods_cmake/`: a fixture game target with two packages
   builds and registers both in order; with no `XBR_MODS_CMAKE` it uses
   the fixture's tracked built-in table; with `XBOXRECOMP_ENHANCE=OFF` it
   configures, builds and links with no mod code; with the frame entry in
@@ -78,37 +108,49 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   package's `on_frame` once per frame; a generated table with no package
   (no `s_entries`) and one with nine packages both compile and register;
   a package source in a folder outside the game root leaves no byte of
-  that folder's path in the built binary; a fixture built-in table that
+  that folder's path in a `-g` built binary; a fixture built-in table that
   lists a slot missing from the slot file stops the configure. Gate:
   ctest.
-- [ ] 1.10 `tests/mod_hook_cost/`: ns per call for a direct call, a slot
+- [x] 1.10 `tests/mod_hook_cost/`: ns per call for a direct call, a slot
   with no hook, a slot with a dormant hook, a slot with a running empty
   hook. Prints, never fails on a number. Gate: ctest.
-- [ ] 1.11 `docs/runtime/mods.md` and `mod-howto.md`: packages, the
-  manifest, `xboxrecomp_mods()`, the env slot, v13.
-- [ ] 1.12 `recomp_env.h`: a `RECOMP_ENV_MOD_KEYS(X)` slot after the
+- [x] 1.11 `docs/runtime/mods.md` and `mod-howto.md`: packages, the
+  manifest, `xboxrecomp_mods()`, the list format (schema 1), the env
+  slot, v14.
+- [x] 1.12 `recomp_env.h`: a `RECOMP_ENV_MOD_KEYS(X)` slot after the
   game's keys, included under `RECOMP_ENV_HAVE_MOD_KEYS`, with `#error`
   when the define is set and the header is missing (D7).
-- [ ] 1.13 `tests/mod_env_rows/`: a fixture package's env row, added
+- [x] 1.13 `tests/mod_env_rows/`: a fixture package's env row, added
   through `xboxrecomp_mods()`, is found by `env_id()` from `mod.c` (its
   descriptor is accepted) and `RENV_COUNT` is equal in a toolkit TU and a
   game TU. Gate: ctest.
-- [ ] 1.14 Gates: P0a per 1.1-1.5; P0b Mac build and ctests 1.7, 1.9,
+- [x] 1.14 Gates: P0a per 1.1-1.5; P0b Mac build and ctests 1.7, 1.9,
   1.10, 1.13, no goldens. Review of each; squash merges P0a then P0b
   in a queued round.
+- [ ] 1.15 Follow-up (D12 A, named slots): on a game with a symbol map, a
+  slot on a function the map names renames it to `sub_X`, so the slot
+  changes `recomp_funcs.h`, the dispatch table and its callers' chunks
+  (BLiNX 2: 9 of 16 slots). Either the slot and its wrapper keep the
+  generated name, or `apply_symbols` never names a VA the hook list holds.
+  2.1 and 2.2's tests cover a named slot. Gates as 1.14's P0a.
 
 ## 2. CLI (P0c, P1a, appliers, P4's CLI part)
 
-- [ ] 2.1 `stage_recomp` writes `recomp_hook_slots.c` only when its bytes
+- [x] 2.1 `stage_recomp` writes `recomp_hook_slots.c` only when its bytes
   change (D12 B). Tests: a repeat run keeps its mtime without a symbols
   map; with a symbols map, `hooks` and `recomp` run twice change no
   mtime in `gen/`, and the CLI's log counts files changed after
   annotation (D12 C, the CLI's side).
-- [ ] 2.2 Per-stage input digests in the generation key (D12 D):
-  `package` runs `hooks` and `recomp` when only the hook inputs moved;
-  `hooks` (when any `name:` entry exists) and `recomp` when only the port
-  names or a release map moved; the `names` stage only for Ghidra or
-  symbol-map inputs; a full analyze for seeds. Tests: a `[mods]`-only
+- [x] 2.2 Per-stage input digests in the generation key (D12 D), in four
+  groups (analysis, names, hooks, recomp): `package` runs `hooks` and
+  `recomp` when only the hook inputs moved; `hooks` (when any `name:`
+  entry exists) and `recomp` when only the port names or a release map
+  moved; `recomp` alone for an edited symbol map or recomp's own inputs
+  (the split, `spin_waits`, the manual file without slots, recomp
+  extras); a full analyze for seeds, the Ghidra export, `names_hooks`
+  scripts, `names` stage extras, a removed symbol map, `names.toml` when
+  a seed file has rows by name, and a key format change. The CLI's own
+  generation code is keyed in the hooks and recomp groups. Tests: a `[mods]`-only
   change plans `hooks` and `recomp`, not `disasm`; a names-only change
   plans `hooks` and `recomp`, not `names`; and, for a fixture and for
   BLiNX 1, `gen/` after a hooks-only and a names-only partial rerun is
@@ -116,14 +158,16 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   Each stage's argv is keyed in its own group (D12 D, the argv): a game
   gaining its first hook slot plans `hooks` and `recomp`, not a full
   analyze, and `gen/` with recomp given the scan path and no wraps is
-  compared byte for byte with the manual-file path. `GEN_KEY_VERSION`
-  bumped.
-- [ ] 2.3 `--ccache` and `[build] ccache`: off by default,
+  compared byte for byte with the manual-file path (identical on BLiNX 1,
+  so the path choice stays and the key holds a placeholder for it).
+  `GEN_KEY_VERSION` bumped.
+- [x] 2.3 `--ccache` and `[build] ccache`: off by default,
   `CMAKE_C_COMPILER_LAUNCHER`, `CCACHE_DIR` in the build folder with a
-  3 GB cap, `base_dir` a common parent of the game, the toolkit and the
-  mods folder; the benchdb `ccache` column gets hits and misses. Test:
-  off passes no launcher.
-- [ ] 2.4 `mods/manifest.py`: load and check `mod.toml` schema 1 (D2),
+  3 GB cap (cache and cap per build folder), `base_dir` a common parent
+  of the game, the toolkit and the mods folder; `package`'s compile key
+  includes the ccache state; the benchdb `ccache` column gets hits and
+  misses. Test: off passes no launcher.
+- [x] 2.4 `mods/manifest.py`: load and check `mod.toml` schema 1 (D2),
   with every refusal in D10. Tests: one fixture per refusal, one per
   refused file type and place (`.sh`, `.ps1`, `.bat`, `.cmake`,
   `CMakeLists.txt`, `.py` outside `tests/`), a third-party id equal to a
@@ -135,7 +179,7 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   `tests/` that passes. `--compile`: an object with `.init_array` (or
   `__mod_init_func`) in a third-party package is refused, and the build
   fails naming it before the link.
-- [ ] 2.5 `mods/registry.py`: the mods folder (`--mods-dir`,
+- [x] 2.5 `mods/registry.py`: the mods folder (`--mods-dir`,
   `XBR_MODS_DIR`, default `<git-dir>/xbr/mods`), the folder recorded in
   `<git-dir>/xbr/mods-dir.toml` on first use and used by every later call
   (D3), `registry.toml` read/write, atomic, the `removed` state. Tests,
@@ -143,10 +187,10 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   `mods/`, a plain `mods list` in that clone lists the same packages; a
   fresh clone given the same folder lists the packages added before; a
   call naming another folder is refused without `--mods-dir-move`.
-- [ ] 2.6 `mods add` from a folder, a zip (no links, no escaping paths,
+- [x] 2.6 `mods add` from a folder, a zip (no links, no escaping paths,
   size and count caps, game-data refusal) and a git URL with a ref (the
   commit recorded). Tests with fixture zips and a local bare repo.
-- [ ] 2.7 `mods list|show|remove|exclude|include|enable|disable|check|
+- [x] 2.7 `mods list|show|remove|exclude|include|enable|disable|check|
   generate|new|update` with `--json` schema 1 (D8), `disable --unload`,
   `remove --purge-config`, `check --compile|--describe|--test`.
   `remove`, `exclude` and `include` on a built-in exit 1 with code
@@ -158,8 +202,8 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   refusals on a built-in; one fixture per cost class (sources only, env
   rows only, a hook entry, a `[[name]]` row, a seed); a build folder with
   and without timings.
-- [ ] 2.8 The user-config writer (D8): `mods.<id>` as a TOML boolean for
-  third-party packages (no enable line: from API 13 the toolkit takes
+- [x] 2.8 The user-config writer (D8): `mods.<id>` as a TOML boolean for
+  third-party packages (no enable line: from API 14 the toolkit takes
   `true` as running, D11); a built-in's enable setting from its
   manifest's `[mod] enable`, typed by its kind (bool, or the enum's `on`
   and `off` strings), so it works before any build; no switch for an
@@ -170,7 +214,7 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   copied first. Tests on fixture configs (absent table, absent key,
   comments kept, a BOOL setting written as `true`, absent `config.toml`
   with a seed, a Linux host with both a `steamos` and a `linux` install).
-- [ ] 2.9 `mods.effective(G)`: the build set, order, hook union with VA
+- [x] 2.9 `mods.effective(G)`: the build set, order, hook union with VA
   dedup, the one-skipper rule, seeds, names union, sources, the slot-count
   warning (D4); the game wins over a third-party package, which is
   skipped with its reason (name clash, manual wrap, refused entry, second
@@ -185,27 +229,34 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   static pass skips it while its inputs are unchanged. Tests: an entry
   inside another function is skipped in the `hooks` stage and `gen/`
   holds none of that package's slots or names.
-- [ ] 2.10 `names.sources` scans package sources; the guard scan reports a
+- [x] 2.10 `names.sources` scans package sources; the guard scan reports a
   package's unguarded use. Test.
-- [ ] 2.11 Generated `xbr_mods.c` (`xbr_mods_entries()` and
-  `xbr_mods_register()`, the body under `RECOMP_ENV_HAVE_ENHANCE_KEYS`),
-  `xbr_mods.cmake`, `recomp_env_mods.h` for third-party `[[env]]` rows,
+- [x] 2.11 Generated `xbr_mods.c` (`xbr_mods_entries()` and
+  `xbr_mods_register()`, the body under `RECOMP_ENV_HAVE_ENHANCE_KEYS`,
+  the origins call under `XBOX_MOD_API_VERSION >= 14`),
+  `xbr_mods.cmake` in the toolkit's list format, schema 1 (D5: the
+  contract in the toolkit's `docs/runtime/mods.md`; every package's four
+  variables set; ids checked as C identifiers and paths and defines
+  escaped, since the toolkit `include()`s the file as CMake code),
+  `recomp_env_mods.h` for third-party `[[env]]` rows,
   write-if-changed, passed as `XBR_MODS_CMAKE` (D5, D7); `mods generate
-  --builtin|--out`. Test: the fixture game from 1.9 builds through the CLI,
-  and the env-row fixture of 1.13 builds through the CLI.
-- [ ] 2.12 Identity: the third-party set in `options_digest`; `mods` in
+  --builtin|--out`. Tests: the fixture game from 1.9 builds through the
+  CLI, and the env-row fixture of 1.13 builds through the CLI; a mods
+  folder whose path holds a space, a quote, a `$` and a `;` configures
+  and builds.
+- [x] 2.12 Identity: the third-party set in `options_digest`; `mods` in
   `manifest.json`, the plan's base and output, the bundle record's
   `modded`; package digests in `compile_inputs` (D11); `mods.skipped` and
   `mods.dropped` in the plan (D3, D4). Tests: no third-party package
   leaves the version and digest as today; one changes both; a mods-only
   change is not `same_version`; a base listing a third-party mod the set
   lacks gives `mods.dropped`.
-- [ ] 2.13 The build record `xbr_mods.json` beside the exe from `build`,
+- [x] 2.13 The build record `xbr_mods.json` beside the exe from `build`,
   `package` and `bench golden`; `golden` reads it and refuses third-party
   packages, and a `name*` token, without `--allow-user-mods` (marking the
   run non-reference); `bench golden` defaults to `--no-user-mods`. Tests.
-- [ ] 2.14 `shared_features` row for `xboxrecomp_mods()`. Test.
-- [ ] 2.15 Hooks json path: whenever the build set adds a package entry,
+- [x] 2.14 `shared_features` row for `xboxrecomp_mods()`. Test.
+- [x] 2.15 Hooks json path: whenever the build set adds a package entry,
   the merged slot json goes under `<out>/hooks/` and the tracked
   `config/hook_functions.json` stays the game's input (D4.3). Test: a
   package with a `0x…` entry on a fixture game with a VA-only list leaves
@@ -216,13 +267,13 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   a test that `apply.command`'s `pgrep` check catches the game started
   from another path, and a launcher lock only if it does not. Tests: the
   existing applier tests plus the new mode.
-- [ ] 2.17 `docs/mods.md` (new), `docs/commands.md`, `docs/manifest.md`
+- [x] 2.17 `docs/mods.md` (new), `docs/commands.md`, `docs/manifest.md`
   (merged `[mods]`; the wrong Linux patch line at `:316-317`),
   `docs/bundle.md` (Linux section, `mods` in `manifest.json`); the
   changelog says every existing build folder regenerates in full once
   after the update (the `GEN_KEY_VERSION` bump and P0a's `tools/`
   change, D12).
-- [ ] 2.18 P1a gates: `uv run pytest tests`, `uv run ruff check . && uv
+- [x] 2.18 P1a gates: `uv run pytest tests`, `uv run ruff check . && uv
   run ruff format --check .`; a BLiNX 1 package run with a fixture
   package, built on the Mac. That run exercises the slot and names merge
   and the identity (options digest, manifest, build record) only: BLiNX 1
@@ -230,7 +281,7 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   not compiled into the exe there; the compile path is covered by 1.9
   and 2.11's fixture game. Review; squash merge with the noreply
   identity.
-- [ ] 2.19 P0c gates (2.1-2.3): pytest, ruff, 2.2's byte-identity test on
+- [x] 2.19 P0c gates (2.1-2.3): pytest, ruff, 2.2's byte-identity test on
   BLiNX 1. Review; squash merge with the noreply identity, before
   P1a starts.
 - [ ] 2.20 Appliers gates (2.16): applier tests, pytest, ruff.
@@ -335,9 +386,13 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   Mac under its lock).
 - [ ] 4.5 First port commit: `CMakeLists.txt` calls
   `xboxrecomp_mods(blinx1_recomp)` under the `if(COMMAND ...)` guard
-  (D5); `host_enhance_init` merges `xbr_mods_entries()` with a
-  hand-written list of the mods not yet ported, by `(order, id)`, and
-  registers one table (D15); the tracked `mods/xbr_mods.builtin.*` and
+  (D5); `host_enhance_init` lists the mods not yet ported as
+  `struct xbr_mod_entry` rows and registers them with
+  `xbr_mods_register_with(own, n)` under `XBR_HAVE_MOD_TABLE`, which
+  merges them with the generated entries by `(order, id)` and sets the
+  origins in the same call (D5, D15); never a hand merge through
+  `xbox_mod_register_table`, which would lose default-off; the tracked
+  `mods/xbr_mods.builtin.*` and
   their pytest. Gate: the registration check (the `mods=` token and the
   enable lines equal the pre-port exe's, stock and all-on).
 - [ ] 4.6 Port, one commit each, in this order: draw_distance,
@@ -347,7 +402,8 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   in `recomp_env_game.h`), its test under `tests/`, and regenerates the
   built-in table. Each passes the registration check. After wide,
   model_colors and soften: Metal goldens on the Mac. The soften commit
-  removes the hand list; `host_enhance_init` calls `xbr_mods_register()`.
+  removes the hand list and the `xbr_mods_register_with()` call;
+  `host_enhance_init` calls `xbr_mods_register()`.
 - [ ] 4.7 `game.toml [mods] hook_functions` keeps the built-ins' entries
   through P2 (VA dedup makes them harmless on the new CLI, D4), so a
   build at the pinned CLI v0.24.0 with a local toolkit still gets their
@@ -418,7 +474,7 @@ when it is up on Windows; `df -h` before any Mac job over 1 GB.
   `xboxrecomp-cli-wiki/Changing-game-logic.md:437` and `:440` rewritten;
   `xboxrecomp-cli-wiki/Mod-hooks.md` covers `[hooks]` in `mod.toml`,
   `skip`, `seeds` and the merge; `Mods.md`, `Writing-a-mod.md` and
-  `Mod-API-reference.md` describe packages, `mods new` and v13; the
+  `Mod-API-reference.md` describe packages, `mods new` and v14; the
   BLiNX 1 per-mod pages and `Mods.md` point at the packages. The drafts
   stay in `notes/` until the user's push round, with the usual audit.
 - [ ] 5.6 Close the spike branch's in-tree mod: blinx

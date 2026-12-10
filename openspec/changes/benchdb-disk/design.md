@@ -15,7 +15,7 @@ names come back when it starts. The exception is a game main checkout's
 the dir's realpath equal to a `[games]` entry). There a Backlog citation
 pins (`pending: <id> Backlog`): the task list keeps runs for later on
 purpose (the review: `runs/b3-glare`, `runs/collision-overlay`,
-`runs/ssx3-replay`). Specs, notes and worktree copies do not. The brief's 14-day
+`D:\bench\archive\ssx3-replay`). Specs, notes and worktree copies do not. The brief's 14-day
 grace was dropped: the tracker states carry no timestamps, so the age of
 a move to Backlog cannot be read.
 

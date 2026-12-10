@@ -113,17 +113,17 @@ title = "BLiNX2"
 # tag (or commit) when it finds none; with both, the commit locks the tag (a
 # tag that names another commit, moved or re-pushed, is refused).
 # `blinx2 pins refresh` prints the newest release.
-tag = "v0.25.0"
-commit = "4bdc6ea5444d72f7ff8d6d871b8a8da0310ca619"
+tag = "v0.28.0"
+commit = "08c99a3aa36ff86ca15f297b58ca379abe01bde2"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
 # `blinx2 setup` clones it into external/xboxrecomp at this commit. The
 # release tag pins it too, and the commit locks it as in [cli].
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.17.2"
+tag = "blinx2-v0.17.5"
 branch = "blinx2/portability"
-commit = "05d167df4958b1e6558c1abf979fceaa66a23d19"
+commit = "f3ed095e43101f2f453abc004551174ecd2b7bd7"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -143,6 +143,9 @@ ghidra = true
 # Names and notes for gen (openspec change gen-names; the CLI's
 # docs/symbols.md). Needs a CLI with [pipeline] symbols.
 symbols = "config/symbols.toml"
+# This game's guest threading is settled, so analyze prints only the
+# one-line CRI ADX finding, not the porter's notice (CLI v0.22.0+).
+adx_notice = false
 
 [pipeline.disasm]
 text_only = true
@@ -275,6 +278,17 @@ targets = ["windows", "steamos", "macos"]
 # No [[wizard.fetch]] entries: the clone carries everything else the build
 # needs, and the CLI fetches the toolkit, llvm-mingw and NSIS itself by
 # the pins in [cli], [toolkit] and its setup-pins.json.
+
+# The RecompLauncher setup screen (recomplauncher.json in each wizard
+# archive). The dumps are Redump's, read from each disc's page on
+# 2026-12-04; a copy that matches none still builds.
+[wizard.launcher]
+
+# https://redump.org/disc/9001/
+[[wizard.launcher.dumps]]
+name = "Blinx 2: Masters of Time & Space (World)"
+size = 7825162240
+crc32 = "9d358cd4"
 
 # The wizard's open-source credits (xboxrecomp-cli docs/wizard.md,
 # Credits): this repo is mine, listed first, before the CLI's repos.
@@ -507,6 +521,21 @@ status = "released"
 # In the spec's spellings. The Steam Deck counts as Linux, so it is not
 # listed on its own; [package] targets (what gets packaged) stays apart.
 targets = ["Windows", "macOS", "Linux"]
+
+# The DecompBuddy listing (.decompbuddy.json at the public repo's root,
+# written by every export): the README's pitch and its hero shot.
+[public.decompbuddy]
+title = "BLiNX 2: Masters of Time & Space"
+description = """\
+BLiNX 2: Masters of Time & Space, the Xbox game where a cat cleans up \
+time with a vacuum gun, as a native program for Windows and Apple \
+silicon Macs, and through Proton on a Steam Deck or Linux PC. A static \
+recompilation built from your own disc: the whole game plays, at 30 fps \
+and 4:3 as on the Xbox. On top, as options: widescreen with the HUD at \
+the screen edges, up to 4x render scale, a HUD and menus redrawn at four \
+times the size, a free camera, the developers' debug menu, BLiNX 1's \
+rules as mods, CRT shaders and FSR, and an in-game menu."""
+art = "docs/images/hero.png"
 
 # xbr extract (local Godot project from the owner's dump; never published).
 [extract]

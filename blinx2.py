@@ -86,17 +86,24 @@ def git(*args):
         raise NoCli("git: %s" % e) from None
     except subprocess.CalledProcessError as e:
         why = (e.stderr or b"").decode(errors="replace").strip().splitlines()
+        # git's fatal line, not the hint after it (dubious ownership ends
+        # with the safe.directory command to run).
+        why = [w for w in why if w.startswith(("fatal:", "error:"))][:1] or why[-1:]
         raise NoCli(
             "git %s failed%s"
-            % (args[0] if args[0] != "-C" else args[2], ": " + why[-1] if why else "")
+            % (args[0] if args[0] != "-C" else args[2], ": " + why[0] if why else "")
         ) from None
     return r.stdout.decode(errors="replace").strip()
 
 
 def head(d):
+    """d's HEAD, or '' when d holds no commit. A clone git refuses to open
+    (dubious ownership) is NoCli with git's message, never 'not at the
+    pin'."""
     try:
         return git("-C", d, "rev-parse", "HEAD")
     except NoCli:
+        git("-C", d, "rev-parse", "--git-dir")
         return ""
 
 

@@ -40,9 +40,10 @@ own tracker item, parked (D1).
 - **Toolkit**: a CMake function that adds the generated mod sources to the
   game target (and falls back to the game's tracked built-in table when
   no CLI ran, as on iOS); a slot for package env rows in the shared env
-  table; mod API v13 adds the mod's origin, so a third-party mod stays
-  off unless the config turns it on and the `mods=` token marks it; the
-  generator stops a hook-slot change from recompiling all of `gen/`.
+  table; mod API v14 adds the mod's origin, so a third-party mod stays
+  off unless the config turns it on and the `mods=` token marks it (v13
+  went to host images and file reads); the generator stops a hook-slot
+  change on an unnamed function from recompiling all of `gen/`.
 - **Wizard**: a Mods page (list with origin and state, add, enable,
   disable, remove, details, a warning that mods are native code from third
   parties, a mark on mods whose add or remove makes the next build slow),
@@ -111,7 +112,7 @@ a third-party mod on; it is a mod-packages requirement).
 ## Impact
 
 - **Toolkit** (meant for upstream: the generator change and the CMake
-  function are game-agnostic; the v13 origin call is small and appended):
+  function are game-agnostic; the v14 origin call is small and appended):
   `tools/recomp/translator.py`, `cmake/`, `src/enhance/mod.{h,c}`, new
   ctests. Mac build, POSIX ctests, pytest.
 - **CLI**: new `mods/` package, `main.py`, `package/` (identity, plan,

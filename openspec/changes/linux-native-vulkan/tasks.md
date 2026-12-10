@@ -181,7 +181,7 @@ Conventions:
 - [x] 4.6 cat: add `linux` to `game.toml` `[build]` and `[package]` targets, and document it in the README and `docs/`.
 
   Done for BLiNX 2 (cat branch `ITEM/linux-target`). `[wizard] targets` is unchanged (4.7). The README platform table has a native (testing) row, and `docs/packaging.md` has a `linux` (testing) row and section 4b. The other games follow in their own items.
-  - **Deck, native (2026-11-13; exe a080cd42, cat fdd80b25 plus the worktree, toolkit 15f6505e).** Run in the Game Mode session, `DISPLAY=:0`, with no Proton or umu. Runs are in `runs/ITEM-bench/20261113-133324/`.
+  - **Deck, native (2026-11-13; exe a080cd42, cat fdd80b25 plus the worktree, toolkit 15f6505e).** Run in the Game Mode session, `DISPLAY=:0`, with no Proton or umu. Runs are in `D:\bench\archive\ITEM-bench/20261113-133324/`.
   - attract: 2507 flips in 75 s (33.4/s; Deck Proton 32.5). The golden passes: attract-title CLOSE (mae 2.02, pace 59.9 against 58.3 fps), attract-cliff CLOSE (mae 0.18).
   - stage1 and story: **owed.** A Steam client update restarted the session during the series, and the Deck came back in Desktop Mode. stage1 died at flip 204. story found no video device and ran on the CPU rasteriser, which is the 3.6 fallback, as intended.
 - [ ] 4.7 Wizard: offer the `linux` target on Linux hosts **that have Docker** (the Linux/Proton host and other desktop distros), using the same sniper image as the CLI. Test it on the PC under Linux once it is re-provisioned. The wizard on SteamOS (no Docker, which would need the clang plus sniper sysroot route) is not a gate. It gets one optional test in 5.6 (design D10).

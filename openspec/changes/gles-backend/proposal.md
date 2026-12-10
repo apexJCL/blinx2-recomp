@@ -93,11 +93,11 @@ Order of work, in agent-days (one is about 8 h of agent time):
 | P0 | Facts: GLES caps on the phone, null-backend run, attract census | 1-2 |
 | P1 | Key hoist, GLSL emitters, parity test | 4-5 |
 | P2 | Core backend, offscreen, on Mesa | 10-13 |
-| P3 | Phone bring-up and acceptance | 3-5 |
+| P3 | Phone bring-up, exact occlusion counts (ES 3.1 SSBOs), acceptance with the attract lens flare | 3-5 |
 | | **First GPU-rendered BLiNX 1 attract on the phone** | **~19-25** |
 | P4 | Mali performance, one measured change at a time | 5-10 |
 | P5 | Zero-copy present (only if the readback costs over ~3 ms/frame) | 4-12 |
-| P6 | Parity and growth (render.scale, hor+, exact occlusion, AO, BLiNX 2), deferred refactors | open |
+| P6 | Parity and growth (render.scale, hor+, AO, BLiNX 2), deferred refactors | open |
 
 Non-goals:
 - Vulkan on the phone (design D2; revisited only on the conditions there);

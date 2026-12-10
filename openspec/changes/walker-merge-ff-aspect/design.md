@@ -47,9 +47,9 @@ after the question.
 ## Measurements
 
 BLiNX 1 rd12 (stage 2 snow) at 2x, on the user's save
-(`ITEM-texpack-bench/inputs/save-user`) with route `runs/ITEM/route-rd12.txt`.
+(`ITEM-texpack-bench/inputs/save-user`) with route `D:\bench\archive\ITEM/route-rd12.txt`.
 Only level flips are counted: 12 s after the stage opens, batches ≥ 1000
-(`runs/ITEM/tools/perf.py`). Every run held 30 flips/s, so walk ms is
+(`D:\bench\archive\ITEM/tools/perf.py`). Every run held 30 flips/s, so walk ms is
 the figure that moves.
 
 | host | toolkit | aspect | merge | walk p50 ms | draw p50 ms | batches/draw |
@@ -79,7 +79,7 @@ title that draws settled 3D fixed-function geometry under Hor+ or
 
 Wall-timed routes drift between runs, so the frames compared come from a
 replay. One run recorded the route as a poll-clocked pad script
-(`pad_record`, `pad_clock=poll`, anchor `rd12`, `runs/ITEM/rec/rd12.pad`).
+(`pad_record`, `pad_clock=poll`, anchor `rd12`, `D:\bench\archive\ITEM/rec/rd12.pad`).
 It was replayed with `deterministic`, `RECOMP_GUEST_LOCK=1` (BLiNX 1 runs
 without the guest lock, so its deterministic scheduler is off until this
 is set) and `pad_quit`, dumping flips 2000, 3000, 4000 and 5000. Flips 2000
@@ -100,7 +100,7 @@ about 1840 draws. Flip 5000 is in rd12, with 7220 batches cut to 1156 draws.
 
 JSRF's title city draws through fixed function. Runs: the title
 attract with no input on the golden hdd seed, 16:9 Hor+ at 2x, the city
-flips only (flip 2470 on, 150+ batches; `runs/ITEM/tools/jsrf_perf.py`).
+flips only (flip 2470 on, 150+ batches; `D:\bench\archive\ITEM/tools/jsrf_perf.py`).
 
 The probe path runs: in the city the gate is asked with the synthesised
 program in place, and it says yes to about 55% of the batches. The other

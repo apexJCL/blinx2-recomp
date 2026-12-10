@@ -10,6 +10,68 @@ No release contains game data: you build the game from your own disc.
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-09
+
+**A toolkit and CLI update: wheels and joysticks, render scale past 4x,
+fewer draw calls, recompiler fixes that bring the game closer to the
+console, and a wizard that builds on exFAT and FAT32 drives.**
+
+- **Wheels and joysticks:** a wheel, pedal set or flight stick that is
+  not a gamepad can now drive the game. On the menu's "Wheels and
+  joysticks" page, turn the wheel or press a pedal to bind it, then set
+  its range, dead zone and direction. On macOS and Linux (the Steam Deck
+  included) for now; Windows comes later. A device you never bind is
+  left alone.
+- **Render scale past 4x:** the menu's Render scale is no longer capped
+  at 4x; the factor is yours to pick. Only your GPU's limits lower it
+  (its largest texture size), and each step costs more video memory and
+  speed.
+- **The wizard builds on exFAT and FAT32 drives:** a build folder on
+  such a drive (a USB stick or an SD card, say) made the wizard stop and
+  say the release had moved. It now builds there.
+- **Fewer draw calls in busy scenes:** batches of triangles stay merged
+  when the game sets the same state again, on every renderer.
+- **Closer to the console:** when the game tests for zero right after
+  two code paths meet, the recompiler now reads the result instead of a
+  register the game has just overwritten, so the choices made that way
+  come out as on the Xbox. BLiNX 2 has a dozen such places, among them a
+  coin-flip in its enemy lists. It also locks `xchg` on memory as the
+  console does, leaves the flags alone after a shift by zero, and fills
+  memory in checked blocks. The game regenerates with these fixes when
+  it builds.
+- **Texture packs find more textures:** a pack made from the game's
+  files now also matches the textures the game rebuilds as it loads
+  them, with no texture dump needed.
+- **A missing GPU backend** (D3D11 on a Mac without DXVK-native, for
+  instance) now falls back to the CPU renderer with one log line instead
+  of failing to start.
+
+### For developers
+
+- **Pins:** xboxrecomp-cli v0.28.0 and toolkit blinx2-v0.17.5, up from
+  v0.25.0 and blinx2-v0.17.2 (2026.12.1). The lifter changes the
+  generated code, so gen/ regenerates on the next build.
+- **Toolkit blinx2-v0.17.3 to v0.17.5:** mod API v13 to v16 (host images
+  and file-read filters, origins and `xboxrecomp_mods()` for drop-in mod
+  packages, the tilt steering hooks, hidden mods); run-time text redrawn
+  at the render scale (`textures.glyphs`, opt-in); an OpenGL ES 3
+  backend and the Android APK with its launch page, touch layer and tilt
+  steering (this game has no Android target); texture packs matched by
+  level 0 after an exact miss; wheels and joysticks on the SDL hosts
+  (`input.joysticks`); the overlay inside the window's safe area; and
+  the lifter fixes: the zero-flag join, atomic `xchg` on memory, shifts
+  by `cl` at a zero count, single reads for memory read-modify-write and
+  `div`, and bounded `rep stos` fills; and `render.scale` with no fixed
+  top (only the GPU's limits lower it).
+- **CLI v0.26.0 to v0.28.0:** drop-in mod packages (`mods`), `--ccache`
+  and per-stage generation keys, `enhance textures` AFS and TIM2
+  sources, `sharpen`, level-0 keys and the ASTC stock cache, `golden run
+  --backend gles`, the Android target in the wizard for games that list
+  it, the wizard's headless `--prepare` and `--play` for RecompLauncher,
+  and the wizard on drives that record no owner.
+- `[pipeline] adx_notice = false`: `analyze` prints only the one-line
+  CRI ADX finding, since this game's guest threading is settled.
+
 ## [2026.12.1] - 2026-12-03
 
 **A toolkit and CLI update: a reworked in-game menu, the Mac wizard's
@@ -716,7 +778,8 @@ blinx2-v0.3.1.
 - The game crashed once in stage 5-1 on macOS, after about 90 seconds;
   this is being investigated.
 
-[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.1...HEAD
+[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.2...HEAD
+[2026.12.2]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.0...v2026.12.1
 [2026.12.0]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.3...v2026.12.0
 [2026.11.3]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.2...v2026.11.3

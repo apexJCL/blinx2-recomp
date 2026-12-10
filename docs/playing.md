@@ -29,6 +29,15 @@ The wizard is still the easy way; start there unless you want the details.
 | Windows x86-64 | `windows` (a setup program) | Direct3D 11 | XAudio2 | Controller (XInput) and keyboard | Plays with sound and saves; the golden scenarios are checked against reference frames on native Windows too. |
 | Steam Deck, or an x86-64 Linux with glibc 2.31+ and Vulkan (testing) | `linux` (the native build, no Proton) | Direct3D 11 over Vulkan (DXVK-native) | SDL3 | Controller and keyboard | Testing; the attract run matches the reference frames; not in the wizard yet. Shader presets work as on Windows, except that in Steam's Game Mode they draw at the game's 640x480 and gamescope scales the result, so CRT presets show moiré there; `RECOMP_PRESENT_SURFACE=window` in `config/launch.env` draws them at the window's size instead. The keyboard is on by default, as on Windows; `RECOMP_KEYBOARD=0` in `config/launch.env` turns it off. |
 
+The native Linux bundle (`./blinx2 package linux`): `./install.sh --steam`
+in the unpacked bundle installs it to `~/Games/BLiNX2-linux` with versions,
+patches and rollback, as the Proton bundle does; `--migrate` first copies
+the saves, settings, texture packs and launch settings of the Proton
+install in `~/Games/BLiNX2`, which keeps working (the bundle's README.txt
+has the details, and the shortcut take-over). Start it from its Steam
+shortcut: started outside Steam, Steam's desktop controller layout turns
+the Deck's controls into keys, and the game shows a notice saying so.
+
 The game runs at 30 frames per second and 4:3, as on the Xbox. Widescreen
 is opt-in (Hor+, see [Options](#options)); at 4:3 a wide window or screen is
 pillarboxed, never stretched. A 60 fps mode is not planned (the stage logic

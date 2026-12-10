@@ -49,19 +49,19 @@ D1-D7 are in design.md.
 - [x] 3.5 The valve fires on the Mac, key on (toolkit cf14a796): 2, 2 and
       10 times in attract, stage1 and story, with 4, 4 and 19 waits over
       1 s; all pass, flips/s 46.0/34.1/53.2 on against 46.0/34.4/54.0 off,
-      0 firings off (`runs/guest-sched/blinx2-r-on`, `blinx2-r-off`).
+      0 firings off (`D:\bench\archive\guest-sched/blinx2-r-on`, `blinx2-r-off`).
 - [x] 3.6 Deck under Proton, 8 arms (attract and story, spin and sleep
       pacing, key off and on, sound and WAV capture; toolkit cf14a796):
       0 valve firings, longest wait 450 ms under spin and about 100 ms
       under sleep; the D3D11 golden with the key on passes at
-      31.6/30.5/46.9 flips/s (`runs/guest-sched/deck`).
+      31.6/30.5/46.9 flips/s (`D:\bench\archive\guest-sched/deck`).
 - [x] 3.7 After the re-review fixes (toolkit cca61913): POSIX ctests 0
       FAIL (95 pass), `guest_sched` 30 runs in a row, 0 failures. Metal
       golden, key on: attract and stage1 pass, valve 2 and 1, waits over
       1 s 5 and 5, 45.5/34.4 flips/s; story NEWVIEW at a host load of 43.9
       (the hub's camera, overlay exact), then pass on a rerun at load 7.2,
       valve 13, waits over 1 s 20, 54.2 flips/s
-      (`runs/guest-sched/blinx2-r2-on`). The longest wait now stops at
+      (`D:\bench\archive\guest-sched/blinx2-r2-on`). The longest wait now stops at
       the valve's 4 s.
 
 ## 4. Before a default change (later)

@@ -2,7 +2,7 @@
 
 ## Where the cost was (probe)
 
-The probe, `runs/ITEM-bench/stdio_probe.c`, prints the four flip-log
+The probe, `D:\bench\archive\ITEM-bench/stdio_probe.c`, prints the four flip-log
 lines the way the game does: it freopens stdout and stderr in "a" mode on
 one file and writes with fprintf(stderr). It ran under GE-Proton11-7 wine
 on the Linux/Proton host with `WINEDEBUG=+file` for the counts, and with tracing off for

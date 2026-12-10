@@ -132,7 +132,7 @@ exe's descriptor; with `--test` it SHALL run the package's tests with the
 game, toolkit and CLI paths set.
 
 #### Scenario: API too new
-- **WHEN** a package needs mod API 13 and the game pins API 11
+- **WHEN** a package needs mod API 14 and the game pins API 11
 - **THEN** `mods check` says so and exits 1, and `package` leaves the package out with that reason
 
 #### Scenario: A manifest that disagrees with its descriptor
