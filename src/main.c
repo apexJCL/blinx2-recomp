@@ -1428,7 +1428,8 @@ static BOOL load_xbe(const char *path, void **out_data, size_t *out_size)
  * wrapper never touches the guest. A toolkit before mod API v4 has no
  * mod, and the keys are read here once, as before.
  *
- * glow (glow_mod.c), camera.free (free_camera.c), lod (lod_scale.c), debug_menu
+ * glow (glow_mod.c), camera.free (free_camera.c), lod and its hidden
+ * part lod_far (lod_scale.c), debug_menu
  * (debug_menu.c), crystals (crystals_mod.c), hud (hud_mod.c), entities
  * (entities_mod.c), shop (shop_mod.c), walls (walls_mod.c), collision
  * (collision_mod.c), fdm (fdm_mod.c) and speed (speed_mod.c) are mods:
@@ -1445,7 +1446,7 @@ static void host_enhance_init(void)
     int fps, glow_off;
     double glow_k;
 #ifdef CAT_HAVE_MODS
-    static const struct xbox_mod *mods[14];   /* thirteen and the NULL */
+    static const struct xbox_mod *mods[15];   /* fourteen and the NULL */
     int nm = 0;
 
     /* A NULL entry ends the table, so each mod is added only when built
@@ -1460,6 +1461,8 @@ static void host_enhance_init(void)
         mods[nm++] = free_cam_mod();
     if (lod_mod())
         mods[nm++] = lod_mod();
+    if (lod_far_mod())          /* hidden: the lod bundle's draw culls */
+        mods[nm++] = lod_far_mod();
     if (debug_menu_mod())
         mods[nm++] = debug_menu_mod();
     if (crystals_mod())

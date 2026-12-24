@@ -59,4 +59,94 @@ void lod_state_init(struct lod_state *st);
 enum lod_step_result lod_step(struct lod_state *st, volatile uint32_t *words,
                               const int32_t want[LOD_SCALED_N]);
 
+/* ---- The bundle's split-screen parts (openspec change detail-bundle) ----
+ *
+ * The game cuts what split screen draws in two places: gfx_lod_select
+ * scales the radius by 0.6 with two or more views (and by 0.75 more in
+ * scene 10 with three or four), and with cam_far_cull set the draw-time
+ * test sub_0003B2D0 drops every model whose near side is past cam_far
+ * (400, or 300 with three or four views). Both parts follow one restore
+ * fraction, from the same inputs as the Hor+ side planes. */
+
+#define LOD_VIEWS_VA      0x4B2728u   /* the view count gfx_lod_select reads */
+#define LOD_PLAYERS_VA    0xAE7408u   /* player count: stage_render's views */
+#define LOD_ONE_VIEW_VA   0xB8BBACu   /* either set: stage_render draws one view */
+#define LOD_ONE_VIEW2_VA  0xEC4B6Cu
+#define LOD_SCENE_VA      0xAE73F0u   /* stage_scene_cur; & 0x7F == 10: x0.75 */
+#define LOD_SPLIT_K2_VA   0x3DF020u   /* 0.6f, two or more views (rdata: read only) */
+#define LOD_SPLIT_K34_VA  0x3DEE14u   /* 0.75f, scene 10 with 3..4 views */
+#define LOD_FAR_CULL_VA   0x881080u   /* cam_far_cull: the far test is on */
+#define LOD_FAR_VA        0xA88498u   /* cam_far */
+#define LOD_NEAR_VA       0x3DECB8u   /* the near limit sub_0003B2D0 tests */
+#define LOD_PROJ_FAR_VA   0x9FD95Cu   /* cam_proj_param: the far plane, 3500 */
+#define LOD_PLANES_VA     0xA0019Cu   /* four side-plane normals, 12 bytes each */
+#define LOD_CULL_VA       0x0003B2D0u /* nj_model_cull_test */
+#define LOD_CULL_DRAW_RET 0x0003B711u /* its call in sub_0003B5C0, the draw path */
+#define LOD_SCALE_VA      0x0003FF50u /* nj_scale (matrix, sx, sy, sz) */
+#define LOD_DOME_RET      0x000E5A4Bu /* its call in sub_000E58D0: the split dome */
+#define LOD_VIEW_VA       0xAE73B8u   /* the view stage_render is drawing (0..3) */
+
+/* How lod_split_restore is decided: by the inputs, or forced for A/B runs
+ * (RECOMP_DEBUG=lod_split=off|on). */
+enum lod_split_force { LOD_SPLIT_AUTO = 0, LOD_SPLIT_OFF, LOD_SPLIT_ON };
+
+/* The view count stage_render (0x67EF9-0x67F1E) writes to LOD_VIEWS_VA and
+ * 0xAF0EE0 before its draws: 1 when either one-view flag is set, else the
+ * player count. Worked out from its inputs, since the mod frame runs
+ * outside stage_render and other passes set 0xAF0EE0 (and through
+ * sub_00200940, LOD_VIEWS_VA) to 1 for their own draws. */
+int32_t lod_views(uint32_t one_view, uint32_t one_view2, int32_t players);
+
+/* 1 when aspect_w:aspect_h is wider than 4:3 (0:0, the layer off, is not). */
+int lod_aspect_wide(unsigned aspect_w, unsigned aspect_h);
+
+/* The fraction 0..1 of the split-screen cuts the bundle takes back: 0
+ * unless the render scale is above 1 and the aspect wider than 4:3, then
+ * min(1, scale - 1), the share of a 480-line view's rows a half-height
+ * split view has above the console's 240 (design D2). */
+double lod_split_restore(unsigned scale, unsigned aspect_w, unsigned aspect_h,
+                         enum lod_split_force force);
+
+/* The radius factor gfx_lod_select applies for this view count and scene:
+ * 1 below two views, k2, or k2 * k34 in scene 10 with three or four. */
+double lod_split_factor(int32_t views, uint32_t scene, float k2, float k34);
+
+/* Thresholds 1..4 with the split factor taken back by `restore`:
+ * max(1, lround(stock * factor^restore / (scale * distance))). factor 1
+ * or restore 0 gives lod_thresholds. */
+void lod_thresholds_split(unsigned scale, double distance, double factor, double restore,
+                          int32_t out[LOD_SCALED_N]);
+
+/* The side-plane factor for the main view (h/w 3/4) and the split views
+ * (h/w 3/8): (4/3) / aspect, or 0 at 4:3 and narrower (stock). */
+float lod_side_scale(unsigned aspect_w, unsigned aspect_h);
+
+/* The far limit the draw path tests: cam_far + restore * (proj_far -
+ * cam_far) below a restore of 1, and a negative value (no far test, as in
+ * single player, where only the projection's far plane clips) at 1. */
+double lod_far_limit(double cam_far, double proj_far, double restore);
+
+/* What the split-screen dome's horizontal scale is multiplied by so the
+ * dome sits out at the far limit rather than at cam_far: (cam_far + restore
+ * * (0.98 * proj_far - cam_far)) / cam_far, just inside the projection's far
+ * plane at a restore of 1; 1 at a restore of 0 or with nothing to gain. */
+#define LOD_DOME_FAR_FRAC 0.98
+
+/* Whether the draw path may lift the far cull for this view: only when the
+ * split-screen dome was drawn in it, this frame (now) or the last (last),
+ * one bit per view. The stage pass (sub_000E7950) draws a view's groups
+ * before that view's dome call, so the last frame's bit covers them; on
+ * interiors the dome never draws and the lift would only add what is
+ * behind walls. */
+int lod_lift_view(unsigned view, unsigned last, unsigned now);
+double lod_dome_scale(double cam_far, double proj_far, double restore);
+
+/* sub_0003B2D0 with a far limit: 1 when the sphere (view-space centre p,
+ * radius r) is in front of near_z and inside the four side planes, and,
+ * with far_limit >= 0, its near side no further than far_limit. planes is
+ * the twelve floats at LOD_PLANES_VA. The comparisons are the game's
+ * (equal to the far limit is kept, on a side plane is culled). */
+int lod_cull_test(const float p[3], float r, float near_z, double far_limit,
+                  const float planes[12]);
+
 #endif

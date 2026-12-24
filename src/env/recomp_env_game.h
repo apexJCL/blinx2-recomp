@@ -87,6 +87,7 @@
     X(UNIMPL_BUDGET,     TRACE, "unimpl_budget",   NULL,                       "=n: [UNIMPL] lines per address before only hits 10, 100, ... (3)") \
     X(CAM_LOG,           DEBUG, "cam_log",         NULL,                       "=n: game camera, view, projection and cull planes every n-th view build") \
     X(CAM_FIX,           DEBUG, "cam_fix",         NULL,                       "=dx:dy:dz:dyaw:dpitch or hold[:n]: debug view through the game camera build") \
+    X(LOD_SPLIT,         DEBUG, "lod_split",       NULL,                       "=off|on: the lod bundle's split-screen detail, draw distance, dome and side planes forced off or fully on (A/B runs); auto otherwise") \
     X(APU_FAULT_BENCH,   DEBUG, "apu_fault_bench", "RECOMP_APU_FAULT_BENCH",   "=n: time n trapped APU accesses") \
     X(MEM_DUMP,          DEBUG, "mem_dump",        "RECOMP_MEM_DUMP",          "=va,bytes,prefix: guest memory dumps") \
     X(MEM_DUMP_EVERY,    DEBUG, "mem_dump_every",  "RECOMP_MEM_DUMP_EVERY",    "=s: mem_dump period, default 20") \

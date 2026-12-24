@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Tests for the lod mod (mods."lod.*", openspec change lod-scale).
+"""Tests for the lod mod (mods."lod.*", openspec changes lod-scale and
+detail-bundle).
 
 Compiles a driver against src/lod_table.c and checks the threshold maths
 (stock at 1x, the spike's 2x and 3x tables, the distance factor, follow_scale
 off, the floor of 1, non-decreasing output), the stock-table check and the
 table guard over a simulated table (the first write, a foreign change, the
-restore, no write when nothing changed). Then checks the keys: each setting has a CONFIG env row and a docs/env.md row, the
+restore, no write when nothing changed), and the detail bundle's split-screen
+maths (the view count, the restore fraction, the game's split factor, the
+split thresholds, the side-plane factor, the far limit and the draw cull
+test against the game's rule). Then checks the keys: each setting has a CONFIG env row and a docs/env.md row, the
 descriptor names them, and the golden check knows the switch's stock value.
 
   python3 scripts/test_lod_scale.py
@@ -96,6 +100,53 @@ int main(void)
             scanf("%u %lf", &s, &d);
             lod_thresholds(s, d, t);
             printf("%d %d %d %d\n", t[0], t[1], t[2], t[3]);
+        } else if (!strcmp(cmd, "v")) {
+            unsigned a, b;
+            int p;
+            scanf("%u %u %d", &a, &b, &p);
+            printf("%d\n", (int)lod_views(a, b, p));
+        } else if (!strcmp(cmd, "r")) {
+            unsigned sc, aw, ah;
+            int f;
+            scanf("%u %u %u %d", &sc, &aw, &ah, &f);
+            printf("%.6f\n", lod_split_restore(sc, aw, ah, (enum lod_split_force)f));
+        } else if (!strcmp(cmd, "f")) {
+            int v;
+            unsigned scene;
+            float k2, k34;
+            scanf("%d %u %f %f", &v, &scene, &k2, &k34);
+            printf("%.6f\n", lod_split_factor(v, scene, k2, k34));
+        } else if (!strcmp(cmd, "x")) {
+            unsigned sc;
+            double d, f, r;
+            int32_t t[LOD_SCALED_N];
+            scanf("%u %lf %lf %lf", &sc, &d, &f, &r);
+            lod_thresholds_split(sc, d, f, r, t);
+            printf("%d %d %d %d\n", t[0], t[1], t[2], t[3]);
+        } else if (!strcmp(cmd, "a")) {
+            unsigned aw, ah;
+            scanf("%u %u", &aw, &ah);
+            printf("%.6f\n", lod_side_scale(aw, ah));
+        } else if (!strcmp(cmd, "l")) {
+            double cf, pf, r;
+            scanf("%lf %lf %lf", &cf, &pf, &r);
+            printf("%.6f\n", lod_far_limit(cf, pf, r));
+        } else if (!strcmp(cmd, "d")) {
+            double cf, pf, r;
+            scanf("%lf %lf %lf", &cf, &pf, &r);
+            printf("%.6f\n", lod_dome_scale(cf, pf, r));
+        } else if (!strcmp(cmd, "v2")) {
+            unsigned v, last, now;
+            scanf("%u %u %u", &v, &last, &now);
+            printf("%d\n", lod_lift_view(v, last, now));
+        } else if (!strcmp(cmd, "c")) {
+            float p[3], r, nz, pl[12];
+            double fl;
+            int i;
+            scanf("%f %f %f %f %f %lf", &p[0], &p[1], &p[2], &r, &nz, &fl);
+            for (i = 0; i < 12; i++)
+                scanf("%f", &pl[i]);
+            printf("%d\n", lod_cull_test(p, r, nz, fl, pl));
         } else if (!strcmp(cmd, "s")) {
             int32_t w[LOD_TABLE_N][2];
             int i;
@@ -328,6 +379,209 @@ def test_descriptor_declares_each_setting():
         assert kind in m.group(0), f"{name}: not {kind}"
     assert "XBOX_SET_ENABLE" in re.search(r'\{ "enable".*?\}', text, re.S).group(0)
     assert '{ "lod", init, shutdown_mod, &k_desc }' in text
+
+
+# ---- the detail bundle's split-screen parts ------------------------------------
+
+
+def _one(cmd):
+    return _run([cmd])[0]
+
+
+def test_views_follow_stage_render():
+    assert _one("v 0 0 2") == "2"
+    assert _one("v 0 0 4") == "4"
+    assert _one("v 1 0 2") == "1"
+    assert _one("v 0 5 3") == "1"
+
+
+def test_restore_only_above_stock():
+    r = lambda s, w, h, f=0: float(_one(f"r {s} {w} {h} {f}"))  # noqa: E731
+    # Stock (1x, 4:3), either alone, and the layer off are all 0.
+    assert r(1, 4, 3) == 0
+    assert r(1, 16, 9) == 0
+    assert r(2, 4, 3) == 0
+    assert r(3, 0, 0) == 0
+    assert r(2, 5, 4) == 0
+    # Above both: full from 2x, where a split view has 480 rows.
+    assert r(2, 16, 9) == 1
+    assert r(3, 21, 9) == 1
+    # Forced for A/B runs.
+    assert r(4, 16, 9, 1) == 0
+    assert r(1, 4, 3, 2) == 1
+
+
+def test_split_factor_is_the_games():
+    f = lambda v, sc, k2=0.6, k34=0.75: float(_one(f"f {v} {sc} {k2} {k34}"))  # noqa: E731
+    assert f(1, 10) == 1
+    assert f(0, 0) == 1
+    assert f(2, 0) == pytest.approx(0.6)
+    assert f(2, 10) == pytest.approx(0.6)  # 0.75 needs three or four views
+    assert f(3, 10) == pytest.approx(0.45)
+    assert f(4, 0x8A) == pytest.approx(0.45)  # scene & 0x7F
+    assert f(4, 11) == pytest.approx(0.6)
+    assert f(5, 10) == pytest.approx(0.6)
+    # A table value that is not a cut takes nothing back.
+    assert f(2, 0, 0.0) == 1
+    assert f(2, 0, 1.5) == 1
+
+
+def _x(s, d, f, r):
+    return [int(v) for v in _one(f"x {s} {d} {f} {r}").split()]
+
+
+def test_split_thresholds():
+    # Restore 0 or factor 1 is the lod mod's own table.
+    assert _x(1, 1, 0.6, 0) == [24, 48, 80, 160]
+    assert _x(2, 1, 1.0, 1) == _t(2, 1.0)
+    assert _x(3, 1.5, 0.6, 0) == _t(3, 1.5)
+    # Full restore: the 0.6 radius reaches each level where single player
+    # does (stock * 0.6), with the switch off (scale 1) or on at 2x.
+    assert _x(1, 1, 0.6, 1) == [14, 29, 48, 96]
+    assert _x(2, 1, 0.6, 1) == [7, 14, 24, 48]
+    assert _x(1, 1, 0.45, 1) == [11, 22, 36, 72]
+    # Half way, and the floor of 1.
+    assert _x(1, 1, 0.6, 0.5) == [19, 37, 62, 124]
+    assert min(_x(4, 4, 0.45, 1)) >= 1
+
+
+def test_side_scale():
+    a = lambda w, h: float(_one(f"a {w} {h}"))  # noqa: E731
+    assert a(4, 3) == 0
+    assert a(0, 0) == 0
+    assert a(5, 4) == 0
+    assert a(16, 9) == pytest.approx(0.75)
+    assert a(21, 9) == pytest.approx(4 * 9 / (3 * 21))
+
+
+def test_far_limit():
+    lim = lambda c, p, r: float(_one(f"l {c} {p} {r}"))  # noqa: E731
+    assert lim(400, 3500, 0) == 400
+    assert lim(400, 3500, 1) < 0  # no far test, as single player
+    assert lim(400, 3500, 0.5) == pytest.approx(1950)
+    assert lim(400, 300, 0.5) == 400  # a far plane nearer than cam_far
+
+
+def test_dome_scale():
+    k = lambda c, p, r: float(_one(f"d {c} {p} {r}"))  # noqa: E731
+    assert k(400, 3500, 0) == 1  # stock: the dome as the game sizes it
+    top = 0.98 * 3500  # just inside the far plane
+    assert k(400, 3500, 1) == pytest.approx(top / 400)
+    assert k(400, 3500, 0.5) == pytest.approx((400 + 0.5 * (top - 400)) / 400)
+    assert k(400, 3500, 2) == pytest.approx(top / 400)  # never past it
+    assert k(400, 300, 1) == 1  # a far plane nearer than cam_far
+    assert k(0, 3500, 1) == 1
+
+
+def test_lift_only_in_dome_views():
+    lift = lambda v, last, now: _one(f"v2 {v} {last} {now}") == "1"  # noqa: E731
+    assert not lift(0, 0, 0)  # interiors: no dome, no lift
+    assert lift(0, 1, 0)  # the stage pass draws before the dome: last frame's bit
+    assert lift(1, 0, 2)  # the dome already drew in this view this frame
+    assert not lift(1, 1, 0)  # only the views that showed it
+    assert lift(5, 2, 0)  # the view index masked to 0..3
+
+
+# Planes as the main view at 4:3 builds them (unit normals, x and y planes).
+_PL = [0.79, 0.0, 0.61, -0.79, 0.0, 0.61, 0.0, 0.86, 0.51, 0.0, -0.86, 0.51]
+
+
+def _game_cull(p, r, near, far_on, far, pl):
+    """sub_0003B2D0 as the generated body reads (x87 compares)."""
+    x, y, z = p
+    if z + r < near:
+        return 0
+    if far_on and z - r > far:
+        return 0
+    for a, b, u in ((pl[0], pl[2], x), (pl[3], pl[5], x), (pl[7], pl[8], y), (pl[10], pl[11], y)):
+        if not (a * u + b * z > -r):
+            return 0
+    return 1
+
+
+def test_cull_test_matches_the_game():
+    pts = [
+        ((0, 0, 50), 5),
+        ((0, 0, 0.5), 0.2),
+        ((0, 0, 405), 5),
+        ((0, 0, 406), 5),
+        ((0, 0, 2000), 30),
+        ((400, 0, 300), 10),
+        ((-400, 0, 300), 10),
+        ((0, 500, 300), 10),
+        ((0, -500, 300), 10),
+        ((300, 0, 300), 400),
+    ]
+    lines, want = [], []
+    pl = " ".join(str(v) for v in _PL)
+    for p, r in pts:
+        for far_on, far, lim in ((0, 400, -1), (1, 400, 400), (1, 1950, 1950)):
+            lines.append(f"c {p[0]} {p[1]} {p[2]} {r} 1.0 {lim} {pl}")
+            want.append(_game_cull(p, r, 1.0, far_on, far, _PL))
+    got = [int(v) for v in _run(lines)]
+    assert got == want
+    # Equal to the far limit is kept, as the game's fcomp/test 0x41 keeps it.
+    assert _one(f"c 0 0 405 5 1.0 400 {pl}") == "1"
+    assert _one(f"c 0 0 2000 30 1.0 400 {pl}") == "0"
+    assert _one(f"c 0 0 2000 30 1.0 -1 {pl}") == "1"
+
+
+def test_bundle_wiring():
+    with open(os.path.join(ROOT, "game.toml"), "rb") as f:
+        mods = tomllib.load(f)["mods"]
+    # The draw cull's hook slot, returning an int in eax (no st0).
+    assert "0x0003B2D0" in mods["hook_functions"]
+    assert "0x0003B2D0" in mods["no_st0"]
+    # The dome's nj_scale slot: a pre that only scales the call's arguments.
+    assert "0x0003FF50" in mods["hook_functions"]
+    assert "0x0003FF50" in mods["no_st0"]
+    main = _read("src", "main.c")
+    assert "mods[nm++] = lod_far_mod();" in main
+    lod = _read("src", "lod_scale.c")
+    assert "XBOX_MOD_HIDDEN" in lod
+    assert "LOD_CULL_DRAW_RET" in lod
+    # The Hor+ main view and the split views share one side-plane factor.
+    assert "lod_side_scale(o->aspect_w, o->aspect_h)" in _read("src", "recomp_manual.c")
+    assert "lod_note_cull_arg(a);" in _read("src", "recomp_manual.c")
+    env = _read("src", "env", "recomp_env_game.h")
+    assert re.search(r'X\(LOD_SPLIT,\s*DEBUG,\s*"lod_split"', env)
+    assert "| (none) | `lod_split` |" in _read("docs", "env.md")
+    # Each env row citing lod_scale.c points at the line that defines or
+    # reads its key.
+    rows = 0
+    for row in _read("docs", "env.md").splitlines():
+        cite = re.search(r"`cat:src/lod_scale\.c:(\d+)`", row)
+        if not cite:
+            continue
+        rows += 1
+        line = lod.splitlines()[int(cite.group(1)) - 1]
+        key = re.match(r"\| (?:`(RECOMP_\w+)`|\(none\)) \| `?(\w+)", row)
+        want = key.group(1) if key.group(1) else "RENV_" + key.group(2).upper()
+        assert want in line, (row[:40], line)
+    assert rows == 4
+    assert '"0x3B711u"' not in lod  # the return address is the header's
+    assert "0x0003B711u" in _read("src", "lod_table.h")
+    assert "0x000E5A4Bu" in _read("src", "lod_table.h")
+    # The lift runs only with the dome hooked, so it never draws behind it.
+    assert "lift = s_dome_on && restore > 0.0 && far_on" in lod
+    assert "lod_lift_view(XBOX_MOD_MEM32(a, LOD_VIEW_VA), s_dome_last, s_dome_now)" in lod
+    assert "0xAE73B8u" in _read("src", "lod_table.h")
+    assert "LOD_DOME_RET" in lod
+
+
+def test_gen_keeps_the_hooked_calls():
+    """The two hooks act on one call each, keyed by its return address: a
+    regen that moves either call (or drops a slot) must fail here."""
+    gen = os.path.join(ROOT, "src", "recomp", "gen")
+    if not os.path.isdir(gen):
+        pytest.skip("no generated code (gitignored; run analyze and recomp)")
+    text = ""
+    for name in sorted(os.listdir(gen)):
+        if name.startswith("recomp_") and name.endswith(".c"):
+            with open(os.path.join(gen, name), encoding="utf-8", errors="replace") as f:
+                text += f.read()
+    assert "PUSH32(esp, 0x0003B711u); RECOMP_ABI_CALL(0x0003B2D0u" in text
+    assert "PUSH32(esp, 0x000E5A4Bu); RECOMP_ABI_CALL(0x0003FF50u" in text
 
 
 def test_golden_knows_the_stock_value():

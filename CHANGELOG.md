@@ -10,6 +10,69 @@ No release contains game data: you build the game from your own disc.
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-24
+
+**Split screen keeps its detail and draw distance, the diagonal run
+forgives like BLiNX 1's, and the toolkit merges upstream xboxrecomp
+v0.19.0.**
+
+- **Split screen keeps the far scenery:** in local co-op and versus
+  the game lowered every model's detail, cut the views at their 4:3 edges
+  and shrank the sky dome, so the lighthouse and the far cliffs vanished.
+  With "Detail and draw distance" on (the menu's Mods page) and a render
+  scale above 1x at a wide aspect, split screen now keeps single-player
+  detail and the full draw distance. It only changes what is drawn,
+  never the game's logic; at 1x or 4:3 nothing changes.
+- **A more forgiving diagonal run:** with Full Diagonal Movement on, the
+  walk reads the left stick the way BLiNX 1 does: the stick's corners
+  reach full speed and the dead zone is smaller, so a round pad's
+  diagonals get the boost. The camera stick and menus are unchanged, and
+  so is everything with the mod off.
+- **Play co-op online by streaming:** until online co-op lands, a new
+  guide (`docs/online-coop.md`) shows how to share a co-op session over
+  Parsec or Steam Remote Play, and how to get your friend's controller
+  onto player 2.
+- **Your console saves import from an ordinary zip:** the menu's saves
+  import refused zips made with Windows' or macOS' own "Compress", since
+  those compress their files. It now reads them, with the same size and
+  integrity checks as before.
+- **Windows builds get past certificate errors:** when setup's download
+  failed Python's certificate check (an expired cross-signed certificate,
+  or antivirus HTTPS scanning) the build stopped at NSIS or llvm-mingw.
+  It now retries through Windows' own downloader, and every file is still
+  checked against its pinned sha256.
+- **The macOS wizard finds Homebrew when opened from Finder:** it read
+  sdl3, openssl and libepoxy as missing even when they were installed, so
+  macOS stayed greyed out. It now finds Homebrew, and runs one install at
+  a time.
+
+### For developers
+
+- **Pins:** xboxrecomp-cli v0.29.0 and toolkit blinx2-v0.18.0, up from
+  v0.28.0 and blinx2-v0.17.5 (2026.12.2). gen/ regenerates on the next
+  build: upstream's narrow `div`/`idiv` replace this fork's lift (same
+  code, other text), and every build now compiles with
+  `-ffp-contract=off`.
+- **Toolkit blinx2-v0.18.0:** upstream xboxrecomp v0.19.0 merged (where
+  both sides fixed the same thing, upstream's fix is taken; this fork
+  keeps its own pushbuffer executor); cross-host determinism for online
+  co-op (vendored musl x87 transcendentals, exact `rcpss`/`rsqrtss`, x86
+  default NaNs on arm64, occlusion results always waited for in the
+  deterministic mode, `tools/det/compare.py`); wheel force feedback with
+  a Wheel page and mod API v17; the touch layout editor
+  (`touch.active_layout`); deflated entries in the saves import;
+  `ARRAY_ELEMENT16` index runs in the walker (about 14% less walker time
+  in heavy scenes); and the `rol`/`ror` by `cl` carry fix.
+- **CLI v0.29.0:** `det replay` and `det compare`, the cross-host
+  determinism gate for online co-op; `report` reads deflated save zips;
+  Windows downloads retry a failed certificate check through
+  `curl.exe` (Schannel); the macOS wizard finds Homebrew from a Finder
+  launch.
+- I took upstream's fixes wherever both sides had fixed the same bug, and
+  left upstream's software rasteriser and fixed-function work out: they
+  are written for upstream's own pushbuffer executor, which this fork
+  does not use.
+
 ## [2026.12.2] - 2026-12-09
 
 **A toolkit and CLI update: wheels and joysticks, render scale past 4x,
@@ -778,7 +841,8 @@ blinx2-v0.3.1.
 - The game crashed once in stage 5-1 on macOS, after about 90 seconds;
   this is being investigated.
 
-[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.2...HEAD
+[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.3...HEAD
+[2026.12.3]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.0...v2026.12.1
 [2026.12.0]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.11.3...v2026.12.0

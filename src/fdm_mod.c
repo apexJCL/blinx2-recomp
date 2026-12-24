@@ -10,9 +10,22 @@
  * the boost and time-scale factors. A square stick has L = sqrt(2) at a
  * corner, so the clamp makes a diagonal exactly as fast as a straight
  * line. BLiNX 1 has no clamp: there a diagonal runs (sqrt(2) - 0.4) / 0.6
- * = 1.69 times as fast, the speedrunners' technique. A round pad, and the
- * keyboard under a stick ramp (input.stick_ramp_ms; the shipped config has
- * 60), stay on the circle (L = 1) and need Square left stick for corners.
+ * = 1.69 times as fast, the speedrunners' technique.
+ *
+ * The walk also reads the left stick as BLiNX 1 does (openspec change
+ * fdm-forgiveness). A round pad, and the keyboard under a stick
+ * ramp (input.stick_ramp_ms; the shipped config has 60), stay on the
+ * circle (L = 1), and BLiNX 1 ships Square left stick on where BLiNX 2
+ * ships it off; and BLiNX 2's pad read zeroes an axis under 0.4 where
+ * BLiNX 1's zeroes it under 0.25, so near a straight line (up to 21.8
+ * degrees off it) BLiNX 2 gave no gain where BLiNX 1 already gives 1.06 to
+ * 1.11. So at the pow call the mod reads the walk's pad's raw left stick,
+ * squares it with the toolkit's own stretch (xbox_InputSquareStick) unless
+ * Square left stick already did, and writes BLiNX 1's read of it (0.25 per
+ * axis) into the walk's x and y. Only the walk sees it: the pad record, the
+ * camera stick, the menus and every other reader keep the game's 0.4. The
+ * deadzone is one shared constant (0x3DED60, read by pad_poll and
+ * sub_0021C760 for all four axes), so it is not changed.
  *
  * The recompiled walk cannot be patched mid-function and reads its 1.0
  * from a constant shared with the whole game, so the mod scales the one
@@ -64,16 +77,11 @@
 #include "fdm_logic.h"
 
 /* The toolkit's Square left stick as a row of this page (a link setting,
- * descriptor version 2): the same switch as Controls > Sticks, so the
- * player turns on both here. An older toolkit has no links and the texts
- * name the Controls row instead. */
+ * descriptor version 2): the same switch as Controls > Sticks. The mod no
+ * longer needs it (it squares the walk's stick itself), but the row says
+ * so where players looked for it. An older toolkit has no links. */
 #if XBOX_MOD_DESC_VERSION >= 2
 #  define FDM_SQUARE_ROW 1
-#  define FDM_SQUARE_WHERE "Square left stick, below."
-#  define FDM_SQUARE_HINT "Turn on Square left stick above"
-#else
-#  define FDM_SQUARE_WHERE "Controls > Sticks > Square left stick."
-#  define FDM_SQUARE_HINT "Turn on Square left stick"
 #endif
 
 enum {
@@ -90,14 +98,14 @@ static const struct xbox_mod_setting k_set[SET_N] = {
     /* name, key, env, aliases, label, help, unit, kind, live, flags,
      * def, lo, hi, step, choices */
     [SET_ENABLE] = { "enable", NULL, "RECOMP_FDM", NULL, "Full Diagonal Movement",
-      "Diagonals run up to 1.69x as fast as straight, as in BLiNX 1. Needs"
-      " Square left stick (pads and keyboard).",
+      "Diagonals run up to 1.69x as fast as straight, as in BLiNX 1, on any"
+      " pad and on the keyboard.",
       NULL, XBOX_SET_ENUM, ENHANCE_LIVE, XBOX_SET_ENABLE, 0, 0, 0, 0, k_offon },
 #ifdef FDM_SQUARE_ROW
     /* The label is the toolkit item's. */
     [SET_SQUARE] = { "square_left", "input.pad_square_left", NULL, NULL, NULL,
-      "Pads and the keyboard need it for full diagonals. The same switch as"
-      " Controls > Sticks.",
+      "Not needed here: the mod squares the stick for running itself. The"
+      " same switch as Controls > Sticks.",
       NULL, XBOX_SET_LINK, 0, 0, 0, 0, 0, 0, NULL },
 #endif
 };
@@ -106,8 +114,10 @@ static const struct xbox_mod_desc k_desc = {
     XBOX_MOD_DESC_VERSION, sizeof k_desc, "Full Diagonal Movement",
     /* The mod page's About text: the switch's own help is a short tooltip. */
     "Stock BLiNX 2 caps diagonal speed at straight speed. This mod lifts the"
-    " cap: diagonals run up to 1.69x as fast, as in BLiNX 1. Pads and the"
-    " keyboard need " FDM_SQUARE_WHERE,
+    " cap: diagonals run up to 1.69x as fast, as in BLiNX 1. For running it"
+    " also reads the left stick as BLiNX 1 does, squared at the rim and with"
+    " BLiNX 1's smaller deadzone, so a round pad and the keyboard reach the"
+    " full corner. The camera stick and the menus are unchanged.",
     NULL, "1",
     k_set, SET_N, NULL, 0
 };
@@ -124,6 +134,9 @@ static const struct xbox_mod_desc k_desc = {
 #define W_Y              0x38u
 #define W_DZ             0x28u
 #define W_PAD            0x20u          /* the pad the stick comes from */
+/* Either non-zero: the walk ignores the stick this tick (0x17C87D). */
+#define W_IGNORE_A       0x44u
+#define W_IGNORE_B       0x188u
 /* The live pads: pad_active_ptr -> 0x1E4-byte pad structs, one per port
  * (FDM_PAD_SIZE, fdm_logic.h). */
 #define VA_PADS          0x00ADC794u
@@ -143,10 +156,21 @@ static float s_base[N_ROWS];
 /* The last walk's factor in thousandths, for the status row (the menu
  * reads it on its own thread). */
 static unsigned s_last_g = 1000;
+/* 1 when the last walk kept the stock stick read (blinx1_read), for the
+ * status row; the log says it once. */
+static int s_stock_read;
+static int s_miss_logged;
 
 static inline float rdf(uint32_t va) { return XBOX_MOD_MEMF(s_api, va); }
 static inline void wrf(uint32_t va, float f) { XBOX_MOD_MEMF(s_api, va) = f; }
 static inline uint32_t rd32(uint32_t va) { return XBOX_MOD_MEM32(s_api, va); }
+static inline int16_t rd16s(uint32_t va)
+{
+    int16_t v;
+
+    memcpy(&v, (const void *)(s_api->mem + va), sizeof v);
+    return v;
+}
 
 /* The XBE this mod was written against: the walk's call of pow and the
  * table's one reader. A modded XBE with other code there keeps the stock
@@ -185,6 +209,44 @@ static void restore(void)
     s_scaled = 0;
 }
 
+static int square_left(void);
+
+/* BLiNX 1's read of the walk's left stick into the walk's x and y: the raw
+ * stick, squared at the rim unless Square left stick already squared it,
+ * at 0.25 per axis. Only in the walk's normal mode (deadzone 0.4) and while
+ * it reads the stick; never when its x and y are not the game's read of
+ * that pad. */
+static void blinx1_read(uint32_t f, uint32_t pad)
+{
+    float x, y;
+    fdm_square_fn square = NULL;
+
+    if (rdf(f + W_DZ) != FDM_DZ_GAME || rd32(f + W_IGNORE_A) || rd32(f + W_IGNORE_B))
+        return;
+#ifdef FDM_PAD_SETUP
+    square = xbox_InputSquareStick;
+#endif
+    if (fdm_walk_stick(rd16s(pad + FDM_PAD_LX), rd16s(pad + FDM_PAD_LY), rdf(pad + FDM_PAD_FX),
+                       rdf(pad + FDM_PAD_FY), rdf(f + W_X), rdf(f + W_Y), square_left(), square,
+                       &x, &y)) {
+        __atomic_store_n(&s_stock_read, 0, __ATOMIC_RELAXED);
+        wrf(f + W_X, x);
+        wrf(f + W_Y, y);
+        return;
+    }
+    /* A human's walk that is not its pad's read: something this mod does
+     * not know changed the stick, and the walk falls back to the stock
+     * read. Said once in the log and on the status row. */
+    __atomic_store_n(&s_stock_read, 1, __ATOMIC_RELAXED);
+    if (!s_miss_logged) {
+        s_miss_logged = 1;
+        s_api->log(&s_mod,
+                   "the walk's stick (%.3f, %.3f) is not its pad's read (%.3f, %.3f):"
+                   " stock stick read",
+                   rdf(f + W_X), rdf(f + W_Y), rdf(pad + FDM_PAD_FX), rdf(pad + FDM_PAD_FY));
+    }
+}
+
 static void pow_pre(struct xbox_mod_call *c, void *user)
 {
     uint32_t f = c->esp + 4;            /* the walk's esp before the call */
@@ -198,6 +260,7 @@ static void pow_pre(struct xbox_mod_call *c, void *user)
     /* A human's pad this frame, not CPU, recorded or replayed input. */
     if (!fdm_live_pad(rd32(f + W_PAD), rd32(VA_PADS)))
         return;
+    blinx1_read(f, rd32(f + W_PAD));
     g = fdm_factor(rdf(f + W_X), rdf(f + W_Y), rdf(f + W_DZ));
     /* The status row shows a human's walk only. */
     __atomic_store_n(&s_last_g, (unsigned)lrintf(g * 1000.0f), __ATOMIC_RELAXED);
@@ -231,8 +294,10 @@ static void on_enable(int on, void *user)
      * updates of that one frame; this restore ends it at the frame's end
      * (design, Risks). */
     restore();
-    if (!on)
+    if (!on) {
         __atomic_store_n(&s_last_g, 1000u, __ATOMIC_RELAXED);
+        __atomic_store_n(&s_stock_read, 0, __ATOMIC_RELAXED);
+    }
     if (on == s_on)
         return;
     s_on = on;
@@ -254,17 +319,15 @@ static int square_left(void)
 static const char *status_get(const struct enhance_item *it, char *buf, size_t n)
 {
     unsigned g = __atomic_load_n(&s_last_g, __ATOMIC_RELAXED);
-    int sq = square_left();
 
     (void)it;
-    if (s_api->setting(&k_desc, SET_ENABLE) == 0)
-        snprintf(buf, n, "turn the mod on first");
     /* Short enough for the row's value column (about 46 characters); the
      * About text says the rest. */
-    else if (sq == 0)
-        snprintf(buf, n, "%s", FDM_SQUARE_HINT);
+    if (s_api->setting(&k_desc, SET_ENABLE) == 0)
+        snprintf(buf, n, "turn the mod on first");
     else
-        snprintf(buf, n, "ready; last walk x%.2f", g / 1000.0);
+        snprintf(buf, n, "ready; last walk x%.2f%s", g / 1000.0,
+                 __atomic_load_n(&s_stock_read, __ATOMIC_RELAXED) ? ", stock stick" : "");
     return buf;
 }
 

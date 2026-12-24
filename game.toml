@@ -113,17 +113,17 @@ title = "BLiNX2"
 # tag (or commit) when it finds none; with both, the commit locks the tag (a
 # tag that names another commit, moved or re-pushed, is refused).
 # `blinx2 pins refresh` prints the newest release.
-tag = "v0.28.0"
-commit = "08c99a3aa36ff86ca15f297b58ca379abe01bde2"
+tag = "v0.29.0"
+commit = "c6e9b27084e7507a32a9487ebc7c92e4e0670f69"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
 # `blinx2 setup` clones it into external/xboxrecomp at this commit. The
 # release tag pins it too, and the commit locks it as in [cli].
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.17.5"
+tag = "blinx2-v0.18.0"
 branch = "blinx2/portability"
-commit = "f3ed095e43101f2f453abc004551174ecd2b7bd7"
+commit = "7fe42b1da4daeea3fd0804def4da139795d7191b"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -185,9 +185,17 @@ extra_sections = ["D3D", "D3DX", "XGRPH", "DSOUND", "PSFD_I", "PSFD_B", "PSFD_P"
 # clamp reads is in the caller's frame; sub_00176150 (ent_player_update)
 # a pre and a post that put the speed table back. None skips. pow returns
 # its float in st0; ent_player_update returns none.
+# The lod mod's hidden draw-distance part (openspec change detail-bundle,
+# D3): sub_0003B2D0 (nj_model_cull_test) gets a pre that may skip, and only
+# on its call from the draw path (return 0x3B711 in sub_0003B5C0), never
+# from sub_0003B750's logic culls. It returns 0 or 1 in eax and never a
+# float, and leaves the x87 stack as it found it. sub_0003FF50 (nj_scale,
+# 281 callers) gets a pre that acts only on its call from the split-screen
+# dome build (return 0xE5A4B in sub_000E58D0) and only scales that call's
+# x and z arguments on the stack (D3a). It never skips and returns no float.
 [mods]
-hook_functions = ["0x00042190", "0x000177F0", "0x000178C0", "0x00018030", "0x00018250", "0x00017330", "0x00047A00", "0x00048600", "0x0004E700", "0x0008BFD0", "0x00163160", "0x001636C0", "0x00165630", "0x001A0260", "0x00176150", "0x002D675C"]
-no_st0 = ["0x0004E700", "0x0008BFD0", "0x001A0260", "0x00176150"]
+hook_functions = ["0x00042190", "0x000177F0", "0x000178C0", "0x00018030", "0x00018250", "0x00017330", "0x00047A00", "0x00048600", "0x0004E700", "0x0008BFD0", "0x00163160", "0x001636C0", "0x00165630", "0x001A0260", "0x00176150", "0x002D675C", "0x0003B2D0", "0x0003FF50"]
+no_st0 = ["0x0004E700", "0x0008BFD0", "0x001A0260", "0x00176150", "0x0003B2D0", "0x0003FF50"]
 st0 = ["0x002D675C"]
 
 [build]

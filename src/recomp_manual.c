@@ -34,6 +34,8 @@
 #include "stage_edit.h"   /* stage_edit: the same wrapper */
 #include "ent_api_logic.h"  /* ENTL_SETUP_STAGE_START, ENTL_CONTIG_* */
 #include "nv2a_backend_common.h"  /* nv2a_host_opts: display.aspect, the sub_0003B180 wrapper */
+#include "lod_scale.h"           /* lod_note_cull_arg: the split views' side planes */
+#include "lod_table.h"           /* lod_side_scale: the bundle's side-plane factor */
 /* The pacer's interlocked epoch. Before recomp_types.h, whose register
  * macros (eax, esp, ...) would otherwise reach the system headers. */
 #ifdef _WIN32
@@ -1050,6 +1052,12 @@ void sub_000606F0(void)
  * openspec change free-camera). At 4:3, or without the layer (aspect
  * 0:0), the wrapper calls the generated body and nothing else.
  *
+ * The factor is the detail bundle's lod_side_scale, the one the lod mod
+ * uses for the split views (openspec change detail-bundle, D4). Their
+ * build (h/w 240/640) keeps the game's planes here, since sub_0003B750's
+ * culls read them for the off-screen counter; the lod_far hook widens them
+ * for drawing only, and this wrapper tells it which build is current.
+ *
  * RECOMP_DEBUG=cam_log also prints each distinct aspect argument once. */
 
 extern void sub_0003B180_gen(void);
@@ -1064,12 +1072,11 @@ static void cull_init(void)
 {
     const struct nv2a_host_opts *o = nv2a_host_opts();
 
-    /* enhance.c's own wide test: it already refuses 4:3 and narrower */
-    if (o && o->aspect_w && o->aspect_h && o->aspect_w * 3u > o->aspect_h * 4u) {
-        s_cull_scale = (float)(4.0 * o->aspect_h / (3.0 * o->aspect_w));
+    /* lod_side_scale refuses 4:3 and narrower, as enhance.c's own test */
+    s_cull_scale = o ? lod_side_scale(o->aspect_w, o->aspect_h) : 0.0f;
+    if (s_cull_scale)
         fprintf(stderr, "[HORCULL] display.aspect=%u:%u: main-view side planes x%.4f\n",
                 o->aspect_w, o->aspect_h, 1.0 / s_cull_scale);
-    }
     s_cull_init = 1;
 }
 
@@ -1094,13 +1101,14 @@ void sub_0003B180(void)
                     MEMF(g_esp + 8), MEMF(g_esp + 4), MEMF(g_esp + 12), MEM32(g_esp));
         }
     }
+    a = MEMF(g_esp + 8);
+    lod_note_cull_arg(a);
     if (!s_cull_scale) {
         RECOMP_ABI_CALL(0x0003B180u, sub_0003B180_gen);
         return;
     }
     /* The main view only: -(480/640) within 1%, as nv2a_host_pad picks the
      * 4:3 targets it pads. */
-    a = MEMF(g_esp + 8);
     if (a < -0.7425f && a > -0.7575f)
         MEMF(g_esp + 8) = a * s_cull_scale;
     RECOMP_ABI_CALL(0x0003B180u, sub_0003B180_gen);

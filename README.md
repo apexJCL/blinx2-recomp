@@ -420,6 +420,7 @@ image, a save or a built bundle.
 | Document | For |
 |---|---|
 | [docs/playing.md](docs/playing.md) | building by hand, installing, controls, saves, every option, the HUD texture pack, known issues, troubleshooting |
+| [docs/online-coop.md](docs/online-coop.md) | playing the two-player mode with a friend online by streaming (Steam Remote Play Together, Parsec) |
 | [docs/developers.md](docs/developers.md) | how the port works, building from source, the toolchain, testing, environment variables, contributing |
 
 **Sister project.** [Burnout 3: Takedown](https://github.com/apexJCL/burnout3-recomp)

@@ -8,7 +8,8 @@ The wizard is still the easy way; start there unless you want the details.
 [Build the game](#build-the-game) (by hand, install, saves, controls) |
 [Options](#options) (widescreen, free camera) |
 [HUD texture pack](#hud-texture-pack) | [Known issues](#known-issues) |
-[Troubleshooting](#troubleshooting) | [Reporting a bug](#reporting-a-bug-or-a-crash)
+[Troubleshooting](#troubleshooting) | [Reporting a bug](#reporting-a-bug-or-a-crash) |
+[Online co-op by streaming](online-coop.md)
 
 ## What you need
 
@@ -163,6 +164,10 @@ has the names, examples and the mouse settings.
 | Tab, middle click | Left, right stick click | | |
 | Enter or Escape | START (pause) | Backspace | BACK |
 | Left Alt (hold) | walk | F9 | free the cursor |
+
+A second controller is player 2. To play the two-player mode with a
+friend over the internet, stream the game: see
+[docs/online-coop.md](online-coop.md).
 
 ## Options
 
