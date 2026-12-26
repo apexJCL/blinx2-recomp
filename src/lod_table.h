@@ -149,4 +149,38 @@ double lod_dome_scale(double cam_far, double proj_far, double restore);
 int lod_cull_test(const float p[3], float r, float near_z, double far_limit,
                   const float planes[12]);
 
+/* ---- The split-screen level cap (detail-bundle D6, issue #14) ----
+ *
+ * Besides the radius factor, gfx_lod_select caps the level in scene 10, the
+ * scene every split-screen stage runs in, with two to four views
+ * (0x19A412-0x19A44C): 3, or 4 in versus (team mode 3) unless [0xEB3BF4]
+ * is 6 or 7. The top level (5, past the last threshold) and level 4 hold the
+ * cats' whiskers, finer gloves and their shadow, so split screen never drew
+ * them however close the camera came. */
+
+#define LOD_SELECT_VA     0x0019A2C0u /* gfx_lod_select: eax = the level */
+#define LOD_TEAM_VA       0xB21CB4u   /* stage_team_mode: 3 is versus */
+#define LOD_CAP_SEL_VA    0xEB3BF4u   /* read in versus: 6 or 7 keep the cap at 3 */
+#define LOD_LEVEL_TOP     5           /* the level when no threshold is above the radius */
+
+/* The game's cap for these inputs, or LOD_LEVEL_TOP when it applies none. */
+int lod_split_cap(int32_t views, uint32_t scene, uint32_t team, int32_t cap_sel);
+
+/* The game's lookup: the level of the first of the LOD_TABLE_N (threshold,
+ * level) pairs whose threshold is above radius (a NaN radius matches none),
+ * else LOD_LEVEL_TOP; then no more than cap. */
+int lod_level(const int32_t table[LOD_TABLE_N][2], float radius, int cap);
+
+/* The cap the bundle lets the draw reach: cap + restore of the way up to
+ * LOD_LEVEL_TOP, rounded down (the whole way at a restore of 1). */
+int lod_lifted_cap(int cap, double restore);
+
+/* Where gfx_lod_select keeps the screen radius it looked up, from the esp
+ * a hook sees (the return address slot): its frame is the entry esp less
+ * the pushed ebp, aligned down to 16, less 0x28 and two pushes, and the
+ * radius (after the split factors) sits at +0x2C of that, so 4 bytes
+ * below the aligned ebp. Read in the post hook, before any guest code
+ * reuses the stack. */
+uint32_t lod_radius_slot(uint32_t esp);
+
 #endif

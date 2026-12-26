@@ -17,6 +17,7 @@
 #if defined(RECOMP_ENV_HAVE_ENHANCE_KEYS) && defined(__has_include)
 #  if __has_include("mod.h")
 #    include "mod.h"
+#    include "mod_lockstep.h"
 #    if XBOX_MOD_API_VERSION >= 5
 #      define HUD_MOD 1
 #    endif
@@ -26,6 +27,11 @@
 #ifdef HUD_MOD
 #include "enhance_menu.h"
 #include "hud_table.h"          /* config/hud.toml, from CMake */
+#if defined(__has_include)
+#  if __has_include("enhance_net.h")
+#    include "enhance_net.h"    /* enhance_net_exclude_aspect (B) */
+#  endif
+#endif
 
 /* The pre and post do only hud_apply and hud_restore, so they are right as
  * they are while a mapping capture runs them with the mod off. */
@@ -36,6 +42,19 @@
 #define HUD_ADD_VA      0x00042190u
 #define HUD_ADD_ARG_N   0
 #define HUD_ADD_ARG_Q   4
+/* The two sprite queues sub_00042190 copies the vertices the layer moved
+ * into, records of 0x34 bytes: queue 0 from 0x8FB298 (write pointer
+ * [0xA043DC]) and queue 1 from 0x9633B0 ([0xAD7BA4]). The add tests the
+ * write pointer once per call (index <= 0x1F20, <= 0x2E60) and then writes
+ * a header, n vertex records and a trailer, so a call that passes at the
+ * last index runs n + 2 records past it. The game sized the arrays for
+ * that: queue 0 holds 0x1F40 records (up to 0x960B98, the next global the
+ * code uses) and queue 1 0x2EE0 (up to 0x9FB930). The ranges are the
+ * arrays. Only the drains read them, to draw. */
+#define HUD_QUEUE0_LO   0x008FB298u
+#define HUD_QUEUE0_HI   (HUD_QUEUE0_LO + 0x1F40u * 0x34u)
+#define HUD_QUEUE1_LO   0x009633B0u
+#define HUD_QUEUE1_HI   (HUD_QUEUE1_LO + 0x2EE0u * 0x34u)
 
 enum { SET_ENABLE, SET_N };
 
@@ -111,13 +130,23 @@ static int init(const struct xbox_mod_api *api)
     if (!api->hook(HUD_ADD_VA, pre_add, post_add, 0, NULL))
         return 1;
     api->on_enable(on_enable, NULL);
+#ifdef ENHANCE_NET_OWN_ASPECT
+    /* Online with each player's own aspect and HUD keys the layer moves
+     * each player's sprites to their own edges, and the moved vertices
+     * land in the sprite queues, which only the GPU reads: the session's
+     * state hash leaves them out (B). The game's sprite adds still
+     * run in step; only the x and u they store differ. */
+    enhance_net_exclude_aspect(HUD_QUEUE0_LO, HUD_QUEUE0_HI);
+    enhance_net_exclude_aspect(HUD_QUEUE1_LO, HUD_QUEUE1_HI);
+#endif
     return 0;
 }
 
 /* needs: the sprite add's hook and the wide aspect the layer reads, for
  * the enable gate (mod-connectivity-layer 4.2); nothing reads it yet. */
 static const struct xbox_mod s_mod = {
-    "hud", init, NULL, &k_desc, XBOX_MOD_NEED_HOOK | XBOX_MOD_NEED_ASPECT, NULL
+    "hud", init, NULL, &k_desc, XBOX_MOD_NEED_HOOK | XBOX_MOD_NEED_ASPECT, NULL,
+    CAT_MOD_LOCKSTEP_SAFE
 };
 
 const void *hud_mod(void)

@@ -15,9 +15,9 @@ runs above stock; one menu entry; detail, draw distance and side planes
 derived from the same inputs; game logic and stock unchanged.
 
 **Non-Goals:** a logic-changing mode (writing `cam_far`, `cam_far_cull`);
-BLiNX 1 and Auto Modellista (follow-ups); netplay code; the level
-cap of scene 10 (3 or 4 for three or four views), which is left as the game
-has it.
+BLiNX 1 and Auto Modellista (follow-ups); netplay code. (The
+first version also left the level cap of scene 10 alone, read as applying
+only to three or four views; it applies from two, see D6.)
 
 ## Decisions
 
@@ -230,6 +230,112 @@ occlusion results it changes change the same way everywhere (given the
 co-op rule that occlusion reports are visible/hidden only). The Mac state
 hash A/B (tasks 3.4) shows what differs between off and auto. No netplay
 code in this change.
+
+**Per-player render scale (coop-p1 D15).** The level-affecting
+parts of the bundle, D2's thresholds and D6's lifted cap, change guest
+state well beyond the table: the stored levels, `sub_00193CF0`'s per-player
+state, the node matrices, the effects spawned at them and the hand point
+that aims shots and the vacuum (D6). Declaring the table render-only
+(`state_exclude(0x450B08)`) is not enough, and neither is decoupling the
+level drawn from the level stored: the same skeleton build that draws the
+model makes the shot origin. Before peers may run different scales, a
+netplay session must force those parts canonical (the same thresholds and
+cap on every peer, whatever the local scale).
+
+### D6. The split-screen level cap (issue #14 follow-up, 2026-12-24)
+
+After v2026.12.3 the reporter saw the draw distance fixed but the cats
+still below single-player detail: no whiskers, plainer gloves and shoes, no
+shadow, even with the camera close. `gfx_lod_select` caps the level after
+the table lookup (0x19A412-0x19A44C): in scene 10 with two to four views
+the cap is 3, or 4 in versus (team mode 3) unless `[0xEB3BF4]` is 6 or 7.
+Every split-screen stage runs in scene 10 (a probe logged scene 10, team
+mode 0 on 1-1 co-op), and the top levels (4, and 5 past the last
+threshold) carry the whiskers, the finer hands and feet and the shadow. The
+threshold writes of D2 move where levels 1..3 start but cannot get past the
+cap. The first version read the cap as applying only to three or four
+views; the code applies it from two (`cmp ecx, 2; je` straight to the cap,
+skipping only the 0.75 factor).
+
+The split views keep the single-player vertical field of view (a probe:
+`P11` 2.08 in both, `P00` 0.78 in split screen against 1.56), so the
+game's radius, `r * P11 / z * 240`, is what single player measures at the
+same distance; only the 0.6 factor and the cap differ. D2 takes the factor
+back, so lifting the cap gives single-player detail at the same settings.
+
+Decision: a post hook on `gfx_lod_select` (a new hook slot, no skip, no
+float) joins the bundle, on the same gate (`restore > 0`). When the game
+returned exactly its cap, the hook reads the radius the game looked up from
+its frame (`lod_radius_slot`: the entry esp less the pushed ebp, aligned
+to 16, then 4 bytes below; the radius after the split factors) and the
+table as it is in guest memory, redoes the game's lookup under the game's
+cap, and only if that matches `eax` looks it up again under
+`lod_lifted_cap = cap + floor(restore * (5 - cap))` and returns the higher
+level. The cap comes from the game's own inputs, the view count it reads
+(`[0x4B2728]`), scene, team mode and `[0xEB3BF4]`. The self-check is weak:
+a wrong slot that still holds a float at or above the cap's threshold
+passes it, so it only catches a slot holding less. The real guard on the
+frame layout is the gen test (`test_gen_keeps_the_hooked_calls`), which
+pins the frame lines of `sub_0019A2C0_gen` and the hook slot; a mismatch
+still stops the lift for the run with one log line.
+The log shows `[MOD lod] split level cap 3 lifted to 5 (restore 1)` the
+first time.
+
+What reads the level. It is stored as the highest of the frame's calls
+in the entity's `+0x2B4` by every caller, logic ones included; player 0's
+entity has it at `0xCD26F4` and player 1's at `0xCD3324` (records
+0xC30 apart from 0xCD2440; `0xCD3F54` is slot 2, which `sub_001C2610`
+writes). Its readers:
+- `ent_offscreen_logic` (`sub_00143F80`): compares it with 0 only;
+- `ent_character_draw` and `sub_00176150_gen` (`ent_player_update`): the
+  `>= 2` and `>= 3` gates before `sub_001BBF20`, `>= 3` together with
+  `+0x2B5`, and the level passed to `sub_00193CF0`, the model and skeleton
+  build;
+- the level stored to `0x3F33F8`, read by `sub_0003D440` at 0x3D484.
+Only levels the cap held (3 or 4) are raised, so zero stays zero and the
+off-screen counter sees the game's values, as with D2's threshold writes.
+
+What a higher level writes downstream: `sub_00193CF0`'s per-player state
+(`0xCEEDC8 + i * 0x5BE0`), the node matrices (`0xD8BEA0 + i * 0x24C0`,
+64 bytes a node), draw scratch (`0x9FDxxx`, `0xA00210` on), the list at
+`0xE815BC` and the push buffer. The node matrices are also read outside the
+draw (tasks 6.5): `sub_00051BA0` points effect emitters (the `.eff`
+records under `[0xADBBE8]`, `+0x48`) at them; `sub_001759D0` spawns
+effects at nodes 61 and 84; `ent_player_gun_fire` (`sub_001A0260`) reads
+node 30, `ent_player_update` node 0, `sub_001A47C0` nodes 0 and 10,
+`sub_001A22D0` node 38, and `ent_player_update` writes a point on node 58
+(the hand) into the player record at `+0x1B0..+0x1B8`, with a unit axis at
+`+0x1BC..+0x1C4`.
+
+That hand point is gameplay, and the lift changes it on purpose. Readers:
+- `ent_player_gun_fire` (`sub_001A0260`): the aim from `+0x1B0` to the
+  target (0x1A02BF), the shot's origin through `sub_00079D80(&+0x1B0)`
+  (0x1A0DE5, into the projectile's `+0x14`/`+0x48` in the item pool
+  0xB22E68) and its direction from `+0x1BC` (0x1A0FDC); the tails
+  `sub_0019FF66` and `sub_001A00FF` pass both too;
+- the vacuum hold logic `sub_0001B050`: the point `+0x1B0 + k * +0x1BC`
+  feeds a radius-7 sphere query (`sub_0019D8E0`) over the entity array,
+  which gates the held object's timer `+0x74` and state `+0x8C`/`+0xB4`;
+- render only: `ent_player_update` at 0x18B39D (beam bytes `+0x5B`/`+0x5C`),
+  the item draw `sub_00086A80` (the beam), and the 16-entry ring at 0xD28C08
+  (0x30C0 per entity), the afterimages `sub_00190BE0` draws; nothing copies
+  it back into a record.
+
+Decided (the user, 2026-12-24): with the lift on, split-screen shots and the
+vacuum use the higher-detail hand point, as single player does at every
+scale. It is a deliberate gameplay effect, locked to the settings: it runs
+only at a render scale above 1x on a wide screen, and `lod_far` stays
+`CAT_MOD_LOCKSTEP_SAFE` because both peers of a session must match
+`render.scale` and `display.aspect` (coop-p1 D9), so they compute the same
+point. Measured (tasks 6.5): the point moves up to about 2 units, under a
+sixth of a cat (about 13 units tall), and the axis up to 24 degrees.
+Movement and the item pool matched in both A/B replays, but neither proved a
+shot was fired, so a changed shot is possible, not yet seen. The tracker item must
+force the canonical level (D5).
+
+`RECOMP_DEBUG=lod_split=off` turns it off with the rest of the bundle, and
+nothing runs at 1x, at 4:3 or in single player. For online co-op (D5) the
+lift is a pure function of the same locked inputs.
 
 ## Risks / Trade-offs
 

@@ -1070,13 +1070,17 @@ static float s_cull_scale;                 /* 0: stock */
  * stale scale. */
 static void cull_init(void)
 {
-    const struct nv2a_host_opts *o = nv2a_host_opts();
+    unsigned aw, ah;
 
-    /* lod_side_scale refuses 4:3 and narrower, as enhance.c's own test */
-    s_cull_scale = o ? lod_side_scale(o->aspect_w, o->aspect_h) : 0.0f;
+    /* The planes are guest state (sub_0003B750's logic culls read them), so
+     * online with each player's own aspect they follow the session's
+     * (lod_guest_aspect; the tracker item B). lod_side_scale refuses 4:3 and
+     * narrower, as enhance.c's own test. */
+    lod_guest_aspect(&aw, &ah);
+    s_cull_scale = lod_side_scale(aw, ah);
     if (s_cull_scale)
-        fprintf(stderr, "[HORCULL] display.aspect=%u:%u: main-view side planes x%.4f\n",
-                o->aspect_w, o->aspect_h, 1.0 / s_cull_scale);
+        fprintf(stderr, "[HORCULL] aspect %u:%u: main-view side planes x%.4f\n", aw, ah,
+                1.0 / s_cull_scale);
     s_cull_init = 1;
 }
 

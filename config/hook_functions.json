@@ -19,7 +19,8 @@
    "0x00176150",
    "0x002D675C",
    "0x0003B2D0",
-   "0x0003FF50"
+   "0x0003FF50",
+   "0x0019A2C0"
   ],
   "signatures": {},
   "st0": [
@@ -31,7 +32,8 @@
    "0x001A0260",
    "0x00176150",
    "0x0003B2D0",
-   "0x0003FF50"
+   "0x0003FF50",
+   "0x0019A2C0"
   ]
  },
  "functions": [
@@ -192,6 +194,15 @@
    "entry": "0x0003FF50",
    "va": "0x0003FF50",
    "name": "sub_0003FF50",
+   "signature": "",
+   "ret_pop": 0,
+   "x87": false,
+   "x87_from": "override"
+  },
+  {
+   "entry": "0x0019A2C0",
+   "va": "0x0019A2C0",
+   "name": "sub_0019A2C0",
    "signature": "",
    "ret_pop": 0,
    "x87": false,

@@ -254,5 +254,138 @@
     "start": "0x0033D0E0",
     "source": "atexit destructor thunk (mov ecx, 0x112FE58; jmp sub_00348580), pushed to sub_002D5678 at 0x0033D0CA. Dropped by v0.14.0's entry proofs (v0.14.0 sync); a function on 70c4371.",
     "observed": false
+  },
+  {
+    "start": "0x002D6FFE",
+    "source": "translation coverage: code in a gap no function covered (linear sweep, 38 bytes, 10 instructions, in .text); no static caller; a table may still reach it (the CRT's math entries are)"
+  },
+  {
+    "start": "0x002DA632",
+    "source": "translation coverage: code in a gap no function covered (linear sweep, 43 bytes, 9 instructions, in .text); no static caller; a table may still reach it (the CRT's math entries are)"
+  },
+  {
+    "start": "0x002DA930",
+    "source": "translation coverage: code in a gap no function covered (linear sweep, 256 bytes, 91 instructions, in .text); no static caller; a table may still reach it (the CRT's math entries are)"
+  },
+  {
+    "start": "0x002DAAF5",
+    "source": "translation coverage: code in a gap no function covered (linear sweep, 50 bytes, 20 instructions, in .text); no static caller; a table may still reach it (the CRT's math entries are)"
+  },
+  {
+    "start": "0x002DC2B8",
+    "source": "translation coverage: code in a gap no function covered (linear sweep, 168 bytes, 49 instructions, in .text); no static caller; a table may still reach it (the CRT's math entries are)"
+  },
+  {
+    "start": "0x00310316",
+    "not_function": true,
+    "source": "translation coverage (data runs): D3DX constant data after zlib's CRC table (crt_crc_table 0x00310028 .. libjpeg's aanscales, aanscalefactor and the inflate length tables up to 0x00310CE1, named in symbols.xdk.toml); branches the sweep decoded from it made this start a tail-jump alias (one of three over the run: 0x00310316, 0x003105ED, 0x00310609), no caller, no prologue; the lift of 0x003105ED holds aaa, an opcode only data decodes to"
+  },
+  {
+    "start": "0x003105ED",
+    "not_function": true,
+    "source": "translation coverage (data runs): D3DX constant data after zlib's CRC table (crt_crc_table 0x00310028 .. libjpeg's aanscales, aanscalefactor and the inflate length tables up to 0x00310CE1, named in symbols.xdk.toml); branches the sweep decoded from it made this start a tail-jump alias (one of three over the run: 0x00310316, 0x003105ED, 0x00310609), no caller, no prologue; the lift of 0x003105ED holds aaa, an opcode only data decodes to"
+  },
+  {
+    "start": "0x00310609",
+    "not_function": true,
+    "source": "translation coverage (data runs): D3DX constant data after zlib's CRC table (crt_crc_table 0x00310028 .. libjpeg's aanscales, aanscalefactor and the inflate length tables up to 0x00310CE1, named in symbols.xdk.toml); branches the sweep decoded from it made this start a tail-jump alias (one of three over the run: 0x00310316, 0x003105ED, 0x00310609), no caller, no prologue; the lift of 0x003105ED holds aaa, an opcode only data decodes to"
+  },
+  {
+    "start": "0x0032F9F6",
+    "not_function": true,
+    "source": "translation coverage: XGRPH bytes the analysis took for a function from a stray call target (no caller, no prologue, 1627 bytes); the lift is RECOMP_UNIMPL on outsb/insd/arpl/bound, opcodes only data decodes to"
+  },
+  {
+    "start": "0x00330162",
+    "not_function": true,
+    "source": "translation coverage: XGRPH bytes the analysis took for a function from a stray call target (no caller, no prologue, 4539 bytes); the lift is RECOMP_UNIMPL on outsb/insd/arpl/bound, opcodes only data decodes to"
+  },
+  {
+    "start": "0x002D5D1A",
+    "source": "translation coverage: code in a gap no function covered, .text, 26 bytes, clean decode ending in ret with no data opcodes; Ghidra also starts a function here"
+  },
+  {
+    "start": "0x002D6628",
+    "source": "translation coverage: code in a gap no function covered, .text, 1 byte, clean decode ending in ret with no data opcodes (no static caller found: a table or computed jump may still reach it)"
+  },
+  {
+    "start": "0x002D7005",
+    "source": "translation coverage: code in a gap no function covered, .text, 31 bytes, clean decode ending in jmp with no data opcodes (no static caller found: a table or computed jump may still reach it)"
+  },
+  {
+    "start": "0x002DA62B",
+    "source": "translation coverage: code in a gap no function covered, .text, 2 bytes, clean decode ending in a fall into the next function with no data opcodes; reached by jmp at 0x002DA98E, jmp at 0x002DA9E8"
+  },
+  {
+    "start": "0x002DA998",
+    "source": "translation coverage: code in a gap no function covered, .text, 152 bytes, clean decode ending in jmp with no data opcodes (no static caller found: a table or computed jump may still reach it)"
+  },
+  {
+    "start": "0x002DAA71",
+    "source": "translation coverage: code in a gap no function covered, .text, 13 bytes, clean decode ending in ret with no data opcodes; reached by dword at .data+0xEE6E"
+  },
+  {
+    "start": "0x003035B6",
+    "source": "translation coverage: code in a gap no function covered, D3DX, 4 bytes, clean decode ending in ret with no data opcodes; reached by short jump at 0x00303586"
+  },
+  {
+    "start": "0x002D700C",
+    "source": "translation coverage: code in a gap no function covered, .text, 24 bytes, clean decode ending in jmp with no data opcodes (no static caller found: a table or computed jump may still reach it)"
+  },
+  {
+    "start": "0x002DA9AA",
+    "source": "translation coverage: code in a gap no function covered, .text, 122 bytes, clean decode ending in a fall into the next function with no data opcodes (no static caller found: a table or computed jump may still reach it)"
+  },
+  {
+    "start": "0x002D7016",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002D701D",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9C4",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9D4",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9D9",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9DD",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9E8",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA9ED",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DAA08",
+    "source": "translation coverage: a branch target inside the entry before it (the jne at 0x002DA9F8 in 0x002DA9ED lands here), seeded as a boundary after that entry's jmp; gen emits a tail call to it from 0x002DA9ED. C runtime x87 math tail; clean decode, no data opcodes"
+  },
+  {
+    "start": "0x002DAA22",
+    "source": "translation coverage: an entry after a ret or jmp inside a gap that decodes cleanly as code (the C runtime's x87 math tails, one small entry after another); no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002D64F8",
+    "source": "translation coverage: code in a gap no function covered that runs on into the function after it (a C runtime x87 entry: a call or an fstp, then the shared tail); clean decode, no data opcodes; no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002D75E4",
+    "source": "translation coverage: code in a gap no function covered that runs on into the function after it (a C runtime x87 entry: a call or an fstp, then the shared tail); clean decode, no data opcodes; no static caller found: a table or computed jump may still reach it"
+  },
+  {
+    "start": "0x002DA613",
+    "source": "translation coverage: code in a gap no function covered that runs on into the function after it (a C runtime x87 entry: a call or an fstp, then the shared tail); clean decode, no data opcodes; no static caller found: a table or computed jump may still reach it"
   }
 ]

@@ -1108,6 +1108,11 @@ static uint32_t connected_mask_now(void)
     /* The ports a toolkit pad script names, so a replayed pad_record has a
      * pad to press on with no other source. */
     m |= usb_gamepad_game_pads();
+#ifdef USB_GAMEPAD_HAVE_LOCKSTEP
+    /* A netplay session plugs exactly its players' ports on both machines:
+     * a pad only one of them has would part the two games (coop-p1 D4). */
+    m = usb_gamepad_game_mask(m);
+#endif
 #endif
     return m;
 }
@@ -1615,6 +1620,15 @@ int cat_pad_get_state(uint32_t port, uint8_t out[18], uint32_t *packet)
         usb_gamepad_game_press((int)port, &g);
         connected = 1;
     }
+#ifdef USB_GAMEPAD_HAVE_LOCKSTEP
+    /* In a session the port's state is the session's (the press above
+     * replaced it); a port outside it reads unplugged, whatever pad this
+     * host has there. */
+    if (!(usb_gamepad_game_mask(1u << port) & (1u << port))) {
+        memset(&g, 0, sizeof g);
+        connected = 0;
+    }
+#endif
 #endif
 #ifdef CAT_HAVE_PAD_SEEN
     /* A mod that captures port 0 (camera.free in flight) reads it as merged

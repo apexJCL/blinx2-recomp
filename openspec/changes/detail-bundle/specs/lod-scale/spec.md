@@ -12,6 +12,10 @@ count `[0xAE7408]`), a render scale above 1 and `display.aspect` wider than
   threshold 0;
 - lift the `cam_far` test of `sub_0003B2D0` only on its call from
   `sub_0003B5C0` (return `0x3B711`): no far test at `r = 1`;
+- lift the level cap `gfx_lod_select` applies in scene 10 with two to four
+  views (3, or 4 in versus) to `cap + floor(r * (5 - cap))`, raising only a
+  level the cap held, from the radius and table the game looked up, and
+  only when redoing the game's own lookup gives the level it returned;
 - while `cam_far_cull` is set, scale the x and z arguments of the sky
   dome's `sub_0003FF50` call from `sub_000E58D0` (return `0xE5A4B`) by
   `(cam_far + r * (0.98 * proj_far - cam_far)) / cam_far`, so the dome sits
@@ -29,7 +33,9 @@ culls SHALL be the game's (with the switch off) and nothing is listed.
   `display.aspect` 16:9, the lod switch off
 - **THEN** the log shows `[MOD lod] views 2: split factor 0.6, restore 1`
   and `thresholds 8/14/29/48/96 (scale 1, distance 1, split x0.600)`,
-  `[ENHANCE] mods=` lists `lod_far`, and the split views draw finer far
+  `split level cap 3 lifted to 5 (restore 1)`,
+  `[ENHANCE] mods=` lists `lod_far`, the cats near the camera show their
+  top level (whiskers, finer hands and feet), and the split views draw finer far
   detail, the scenery at their Hor+ edges and the far scenery (the
   lighthouse island, the far cliff) inside the sky
 
@@ -40,7 +46,7 @@ culls SHALL be the game's (with the switch off) and nothing is listed.
 
 #### Scenario: Forced off for A/B
 - **WHEN** `RECOMP_DEBUG=lod_split=off` is set
-- **THEN** split screen keeps the game's factor, far cull, dome size and
+- **THEN** split screen keeps the game's factor, level cap, far cull, dome size and
   4:3 side planes at any scale
 
 ### Requirement: Split views get the Hor+ side planes for drawing

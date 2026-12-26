@@ -10,6 +10,47 @@ No release contains game data: you build the game from your own disc.
 
 ## [Unreleased]
 
+## [2026.12.4] - 2026-12-25
+
+**The cats keep their detailed models in split screen, plus a renderer fix and
+names for 539 more of the game's functions.**
+
+- **Detailed cats in split screen:** in co-op and versus the game also
+  capped the cats' model detail, so the draw-distance fix brought the far
+  scenery back but not the cats' best models. With "Detail and draw
+  distance" on, a render scale above 1x and a screen wider than 4:3, the
+  cap is lifted too. One side effect, kept on purpose: shots and the
+  vacuum aim from the detailed model's hand, as in single player (at most
+  2 units off the split-screen model, where a cat is about 13).
+- **No more one-frame slabs on Windows and the Steam Deck:** the D3D11
+  renderer could hand a big batch of models a half-written vertex buffer
+  when its ring wrapped mid-batch, so a skinned model could flash as a
+  screen-wide slab for a frame (seen on BLiNX 1's ice stages). A batch
+  now always gets one unbroken piece of the ring.
+
+### For developers
+
+- **Pins:** xboxrecomp-cli v0.30.0 and toolkit blinx2-v0.18.1, up from
+  v0.29.0 and blinx2-v0.18.0 (2026.12.3). gen/ regenerates on the next
+  build: the analysis no longer lifts switch-table runs as code (11 such
+  starts in this game; no real function changes).
+- **Names:** 502 derived names (`config/symbols.derived.toml`, from
+  `xbr derive` with BLiNX 1 as its peer) and 37 hand names for the game's
+  own code, XDK library names from the XDK's `.lib` files and
+  XbSymbolDatabase, and names for the switch-table runs; gen changes in
+  names only. D3DX and zlib data no longer lift as functions.
+- **Toolkit blinx2-v0.18.1:** the D3D11 vertex ring never wraps inside a
+  batch (one map per batch for all its streams and indices, grown for a
+  batch larger than the ring; Metal waits for its last command buffer
+  before resetting its rings; `RECOMP_PB_RING_STRESS=N` forces wraps);
+  switch-table runs and `not_function` seeds stay out of the function
+  list; `div`/`idiv` are defined for a zero divisor and `INT_MIN / -1`;
+  `tools/translation_coverage` and `tools/ghidra_naming`; mod API v18.
+- **CLI v0.30.0:** `derive` (tiered names from the names a game already
+  has, and from a peer game of the same engine), `xdklib` and `xbsdb`
+  (XDK library names), `gen_diff` (a regeneration changed names only)
+  and `cross_match`; `[pipeline] names` may be the symbol map itself.
+
 ## [2026.12.3] - 2026-12-24
 
 **Split screen keeps its detail and draw distance, the diagonal run
@@ -841,7 +882,8 @@ blinx2-v0.3.1.
 - The game crashed once in stage 5-1 on macOS, after about 90 seconds;
   this is being investigated.
 
-[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.3...HEAD
+[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.4...HEAD
+[2026.12.4]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.3...v2026.12.4
 [2026.12.3]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.0...v2026.12.1

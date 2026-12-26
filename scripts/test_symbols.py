@@ -6,7 +6,7 @@ Every entry has an address (or, for a field of a heap struct, a struct and an
 offset), a unique name with a known subsystem prefix, a valid kind and a
 source. Entries stay sorted by address so branches that add symbols merge
 without conflicts. The file also stays in the TOML subset the Ghidra import
-script (scripts/ghidra/ImportSymbolMap.java) parses by hand.
+script (the toolkit's tools/ghidra_naming/ghidra_scripts/ImportSymbolMap.java) parses by hand.
 
 The CLI makes each function name gen's identifier ([pipeline] symbols,
 openspec change gen-names), so no name may collide in C: not a keyword, not
@@ -66,6 +66,7 @@ KEYS = {
     "conflict",
     "in_gen",
     "ghidra_only",
+    "tier",
 }
 NAME = re.compile(r"^[a-z][a-z0-9]*_[a-z0-9_]+$")
 # The lines the hand-written parser in ImportSymbolMap.java accepts.
@@ -80,6 +81,42 @@ def entries():
         data = tomllib.load(f)
     assert set(data) == {"symbol"}, "only [[symbol]] tables"
     return data["symbol"]
+
+
+# The imported names files, the first winning: xdklib's exact matches
+# (config/symbols.xdk.toml), then XbSymbolDatabase's, then the names the
+# CLI's derive worked out (config/symbols.derived.toml, with a tier each).
+IMPORTED = [
+    os.path.join(ROOT, "config", "symbols.xdk.toml"),
+    os.path.join(ROOT, "config", "symbols.xbsdb.toml"),
+    os.path.join(ROOT, "config", "symbols.derived.toml"),
+]
+TIERS = {"exact", "likely", "guess"}
+
+
+@pytest.fixture(scope="module")
+def gen_entries(entries):
+    # What reaches gen: this map, then the XDK names the CLI's xdklib and
+    # xbsdb wrote, each row left out where a hand name (this map or
+    # names.toml) or an earlier file holds its address or name, as the CLI
+    # reads them. The collision checks below cover every file.
+    hand = list(entries)
+    names_toml = os.path.join(ROOT, "config", "names.toml")
+    if os.path.exists(names_toml):
+        with open(names_toml, "rb") as f:
+            hand += [r for r in tomllib.load(f).get("name", []) if "addr" in r]
+    out = list(entries)
+    for path in IMPORTED:
+        if not os.path.exists(path):
+            continue
+        addrs = {e["addr"] for e in hand if "addr" in e and e.get("kind") != "field"}
+        names = {e["name"] for e in hand}
+        with open(path, "rb") as f:
+            rows = tomllib.load(f).get("symbol", [])
+        kept = [r for r in rows if r["addr"] not in addrs and r["name"] not in names]
+        out += kept
+        hand += kept
+    return out
 
 
 def test_parser_subset():
@@ -117,6 +154,23 @@ def test_names(entries):
         assert name.split("_", 1)[0] in PREFIXES, "unknown prefix in %r" % name
         assert name not in seen, "duplicate name %r" % name
         seen.add(name)
+
+
+def test_tiers(gen_entries):
+    # openspec change game-names, design D2: a guess never reads as
+    # certain, here or in derive's file. No tier key means exact.
+    for e in gen_entries:
+        tier = e.get("tier", "exact")
+        assert tier in TIERS, "%s: tier %r" % (e["name"], tier)
+        assert (tier == "guess") == e["name"].endswith("_guess"), (
+            "%s: a guess, and only a guess, ends in _guess" % e["name"]
+        )
+        if tier != "exact":
+            assert e.get("note", "").startswith(tier + ":"), "%s: a %s note starts with '%s:'" % (
+                e["name"],
+                tier,
+                tier,
+            )
 
 
 def test_unique_addresses(entries):
@@ -203,7 +257,7 @@ def gen_functions(entries):
     return {e["name"]: e for e in entries if e["kind"] == "function" and e.get("in_gen", True)}
 
 
-def test_no_reserved_names(entries):
+def test_no_reserved_names(gen_entries):
     sys.path.insert(0, HERE)
     import host_reserved_names as hr
 
@@ -217,14 +271,14 @@ def test_no_reserved_names(entries):
             reserved |= merge_names.RESERVED
         except ImportError:
             pass
-    hits = sorted(e["name"] for e in entries if e["name"] in reserved)
+    hits = sorted(e["name"] for e in gen_entries if e["name"] in reserved)
     assert not hits, "names reserved in C or a host C library: %s" % ", ".join(hits)
 
 
-def test_no_clash_with_cat_sources(entries):
+def test_no_clash_with_cat_sources(gen_entries):
     # A mod's own function or global by the same name would clash at link
     # time, or shadow the gen function in that file.
-    funcs = gen_functions(entries)
+    funcs = gen_functions(gen_entries)
     hits = {}
     for p in sources(os.path.join(ROOT, "src")):
         for name in funcs.keys() & set(IDENT.findall(code(p))):
@@ -232,11 +286,11 @@ def test_no_clash_with_cat_sources(entries):
     assert not hits, "function names already used in cat's sources: %s" % hits
 
 
-def test_no_clash_with_toolkit(entries):
+def test_no_clash_with_toolkit(gen_entries):
     tk = toolkit()
     if not tk:
         pytest.skip("no toolkit checkout (external/xboxrecomp or ../xboxrecomp)")
-    funcs = gen_functions(entries)
+    funcs = gen_functions(gen_entries)
     hits = {}
     for p in sources(*(os.path.join(tk, d) for d in ("src", "include", "templates"))):
         text = code(p)
@@ -251,7 +305,7 @@ def test_no_clash_with_toolkit(entries):
     assert not hits, "function names the toolkit already uses: %s" % hits
 
 
-def test_no_clash_with_other_functions(entries):
+def test_no_clash_with_other_functions(gen_entries):
     path = os.path.join(ROOT, "analysis", "disasm", "functions.json")
     if not os.path.exists(path):
         pytest.skip("no analysis/disasm/functions.json (run analyze)")
@@ -259,17 +313,17 @@ def test_no_clash_with_other_functions(entries):
         starts = {e["name"]: int(e["start"], 16) for e in json.load(f)}
     hits = sorted(
         "%s (0x%08X, map 0x%08X)" % (n, starts[n], e["addr"])
-        for n, e in gen_functions(entries).items()
+        for n, e in gen_functions(gen_entries).items()
         if n in starts and starts[n] != e["addr"]
     )
     assert not hits, "names another function already has: %s" % ", ".join(hits)
 
 
-def test_sub_references_only_in_manual(entries):
+def test_sub_references_only_in_manual(gen_entries):
     # recomp pins to sub_ only the names src/recomp_manual.c mentions; a
     # mapped function named sub_ anywhere else would not link once gen calls
     # it by its map name. Move the reference there or call it by address.
-    mapped = {e["addr"]: e["name"] for e in gen_functions(entries).values()}
+    mapped = {e["addr"]: e["name"] for e in gen_functions(gen_entries).values()}
     hits = []
     for p in sources(os.path.join(ROOT, "src")):
         if os.path.samefile(p, MANUAL):

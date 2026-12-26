@@ -22,4 +22,12 @@ const void *lod_far_mod(void);
  * while theirs (-0.375) are the ones built. Guest thread. */
 void lod_note_cull_arg(float arg);
 
+/* The aspect the game's wide-screen work that reaches guest state follows
+ * (the main and split views' Hor+ side planes, which the game's logic
+ * culls read, the split detail restore and the far sea fan): display.aspect,
+ * or in an online session where each player keeps their own aspect the
+ * session's (enhance_net_sim_aspect, the wider of the two, the same on
+ * both; the tracker item B). 0:0 is stock. */
+void lod_guest_aspect(unsigned *w, unsigned *h);
+
 #endif

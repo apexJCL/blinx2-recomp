@@ -206,3 +206,40 @@ int lod_cull_test(const float p[3], float r, float near_z, double far_limit,
         return 0;
     return 1;
 }
+
+int lod_split_cap(int32_t views, uint32_t scene, uint32_t team, int32_t cap_sel)
+{
+    if (views < 2 || views > 4 || (scene & 0x7Fu) != 10u)
+        return LOD_LEVEL_TOP;
+    /* 0x19A412: versus lifts it to 4, but for [0xEB3BF4] 6 or 7. */
+    return team == 3u && (cap_sel < 6 || cap_sel > 7) ? 4 : 3;
+}
+
+int lod_level(const int32_t table[LOD_TABLE_N][2], float radius, int cap)
+{
+    int i, level = LOD_LEVEL_TOP;
+
+    /* fcomp, then test ah 0x41: the threshold must compare above the
+     * radius, so equal or unordered goes on to the next. */
+    for (i = 0; i < LOD_TABLE_N; i++) {
+        if ((double)table[i][0] > (double)radius) {
+            level = table[i][1];
+            break;
+        }
+    }
+    return level > cap ? cap : level;
+}
+
+int lod_lifted_cap(int cap, double restore)
+{
+    if (cap >= LOD_LEVEL_TOP || !(restore > 0.0))
+        return cap;
+    if (restore > 1.0)
+        restore = 1.0;
+    return cap + (int)floor(restore * (LOD_LEVEL_TOP - cap) + 1e-9);
+}
+
+uint32_t lod_radius_slot(uint32_t esp)
+{
+    return ((esp - 4u) & ~0xFu) - 4u;
+}

@@ -17,6 +17,10 @@
 #            under analysis/research/ are untracked notes (in the main
 #            checkout only); a branch is named with its tip sha.
 #   conflict optional: what an earlier source said that a later one corrected.
+#   tier     optional: "likely" or "guess" when the evidence is short of
+#            certain (absent means exact); the note then starts with the
+#            tier, and a guess's name ends in _guess (openspec change
+#            game-names, design D2).
 #   in_gen   false when a function has no sub_XXXXXXXX in src/recomp/gen:
 #            HLE overrides, and functions gen has under another name
 #            (atexit_002D5678, xbe_entry_point). ghidra_only = true when
@@ -33,7 +37,46 @@
 # Whoever learns what an address does adds it here in the same branch.
 #
 # The file stays in a TOML subset (one key = value per line, integers, booleans and
-# basic strings) that scripts/ghidra/ImportSymbolMap.java reads.
+# basic strings) that the toolkit's tools/ghidra_naming/ghidra_scripts/ImportSymbolMap.java reads.
+
+[[symbol]]
+addr = 0x000120D0
+name = "stage_collide_tri_box_test"
+kind = "function"
+note = "Triangle-box overlap test; the collision octree build puts a triangle in a child node when it passes"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00012A30
+name = "snd_adx_play_b"
+kind = "function"
+tier = "likely"
+note = "likely: Starts adx\\%s.adx (sprintf, ADXT_StartFname) after snd_adx_set_volume; title, menus and SRCADV screens call it"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012AC0
+name = "snd_adx_set_volume"
+kind = "function"
+tier = "likely"
+note = "likely: Only calls ADXT_SetOutVol; the ADX play helpers call it before a start"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012CB0
+name = "snd_adx_play"
+kind = "function"
+tier = "likely"
+note = "likely: Starts adx\\%s.adx at a volume (sprintf, ADXT_SetOutVol, ADXT_StartFname); about 60 callers across stages, events and menus"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012D20
+name = "snd_adx_play_c"
+kind = "function"
+tier = "likely"
+note = "likely: Starts adx\\%s.adx after snd_adx_set_volume, like snd_adx_play_b; entity and event callers"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x000133E0
@@ -57,6 +100,20 @@ note = "Pause menu draw (with sub_00171750/sub_00171120); runs only while 0xAE73
 source = "free-camera spike.md 9.6"
 
 [[symbol]]
+addr = 0x00017330
+name = "hud_sprite_add_sheet_frame"
+kind = "function"
+note = "Shared sprite helper over hud_sprite_add (hook sprite_2); draws the time-control legend"
+source = "openspec/changes/hud-anchors/tasks.md"
+
+[[symbol]]
+addr = 0x00017410
+name = "hud_gold_icon_add"
+kind = "function"
+note = "Adds the icon of the gold tally sprite (one caller, in hud_gold_draw)"
+source = "openspec/changes/hud-anchors/tasks.md"
+
+[[symbol]]
 addr = 0x000177F0
 name = "hud_sprite_add_a"
 kind = "function"
@@ -69,6 +126,57 @@ name = "hud_sprite_add_b"
 kind = "function"
 note = "Thin helper over the sprite add sub_00042190 (466 callers)"
 source = "hud-anchors design.md, the tracker item"
+
+[[symbol]]
+addr = 0x00018030
+name = "hud_number_draw_digits"
+kind = "function"
+note = "Digit helper of the big outline counters (item counter); shared by all its callers"
+source = "openspec/changes/hud-anchors/design.md;openspec/changes/hud-anchors/tasks.md;the tracker item"
+
+[[symbol]]
+addr = 0x00018250
+name = "hud_number_draw"
+kind = "function"
+note = "Counts the decimal digits, then tail-jumps into the digit helper 0x18030"
+source = "openspec/changes/hud-anchors/design.md;openspec/changes/hud-anchors/tasks.md;the tracker item"
+
+[[symbol]]
+addr = 0x00018800
+name = "sys_demoplay_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads demoplay\\r%02ds%02ddemo.dat (or the VS demo) with sys_file_read for the attract demo"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0001CE6C
+name = "ent_player_1c010_switch_tables"
+kind = "global"
+note = "Switch tables of sub_0001C010 (player update, via sub_00019490 from ent_player_update) parked after its ret, 0x1CE6C-0x1CEB7: jump tables 0x1CE6C (2 arms), 0x1CE7C (11), 0x1CEA8 (2) and byte index tables 0x1CE74 (7), 0x1CEB0 (7); the mov edi, edi at 0x1CE6A is alignment, not a prologue. Purpose of the owner unknown"
+source = "notes/progress-page/replaced-items.md, shop-helper.md; data-runs (fix/data-runs-not-code)"
+
+[[symbol]]
+addr = 0x0001DA44
+name = "ent_player_1da20_switch_tables"
+kind = "global"
+note = "Switch tables of sub_0001DA20 (a 0/1 predicate on byte +2 of its argument, called from sub_0001A550 in player update), 0x1DA44-0x1DA87: a 2-arm jump table and a 59-entry byte index table for values 0x10..0x4A; the mov edi, edi at 0x1DA42 is alignment"
+source = "notes/progress-page/replaced-items.md, shop-helper.md; data-runs (fix/data-runs-not-code)"
+
+[[symbol]]
+addr = 0x0001E5A0
+name = "ent_char_edit_params_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads edit_char\\mdl_param_list_tg/ts%03d.edt and applies them (ent_char_desc_apply_edit)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00020880
+name = "tc_control_is_unlocked"
+kind = "function"
+note = "Unlock test: may the player take this time control in this stage (used by crystal pickup)"
+source = "openspec/changes/archive/2026-11-03-crystal-sets/design.md"
 
 [[symbol]]
 addr = 0x00022DB0
@@ -92,6 +200,27 @@ note = "View builder (ebx=camera) from the pass setup; writes eye p-o to +0x2C, 
 source = "free-camera design.md; free-camera spike.md; src/recomp_manual.c, the tracker item"
 
 [[symbol]]
+addr = 0x000299F0
+name = "cam_floor_height_probe"
+kind = "function"
+note = "Camera height probe on stages 5 and 7: vertical query below the target, stores floor height in [0x65B1B4+view*4]"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md;the tracker item"
+
+[[symbol]]
+addr = 0x00029B40
+name = "cam_follow_player"
+kind = "function"
+note = "9 KB camera update via sub_0002CE00; reads ent_player and cam_floor_height (collision-spike: camera fns raise target to floor); 9 static+dynamic probes"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0002BF24
+name = "cam_follow_player_switch_table"
+kind = "global"
+note = "A switch table cam_follow_player parks after its ret, 0x2BF24-0x2BF3F: a 2-arm jump table and a 19-entry byte index table; the mov edi, edi at 0x2BF22 is alignment, not a prologue"
+source = "data-runs (fix/data-runs-not-code): gen switch reads, XBE bytes"
+
+[[symbol]]
 addr = 0x0002DD40
 name = "cam_viewport_pass_setup"
 kind = "function"
@@ -113,11 +242,39 @@ note = "Camera follow on cam_views 0x4B2718 (with sub_0002E340), called from the
 source = "free-camera spike.md 9.6; src/recomp/gen, the tracker item"
 
 [[symbol]]
+addr = 0x0002E7C0
+name = "gfx_draw_alpha_fade_begin"
+kind = "function"
+note = "Finds key in per-stage table 0x658198; lerps draw colour 0xAD7FEC toward alpha 0 (ARGB lerp 0x1B7DF0); saves state, sets gfx_draw_alt_path_flag; undone by 0x2E830"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0002E8E0
+name = "nj_collide_tree_walk"
+kind = "function"
+note = "Recursive matrix-stack walker testing a dynamic object model against a collision query"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x0002EC20
 name = "nj_model_collide"
 kind = "function"
 note = "Collision against a Ninja model; surface types as material colours"
 source = "engine-bridge-assessment design.md S1, the tracker item"
+
+[[symbol]]
+addr = 0x00030070
+name = "stage_collide_sphere_edge"
+kind = "function"
+note = "Query sphere vs triangle edge: closest point between the ends within radius"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00030230
+name = "stage_collide_sphere_vertex"
+kind = "function"
+note = "Query sphere vs triangle vertex within radius"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
 addr = 0x000302E0
@@ -127,6 +284,27 @@ note = "Walks the 0x34-byte Ninja object node (model +4, child +0x2C, sibling +0
 source = "engine-bridge-assessment design.md S1, the tracker item; engine-extract design.md"
 
 [[symbol]]
+addr = 0x000305F0
+name = "nj_model_collide_alt"
+kind = "function"
+note = "Second model collision test beside nj_model_collide; applies the surface class mask"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md;the tracker item"
+
+[[symbol]]
+addr = 0x000318A0
+name = "nj_collide_tree_bounded"
+kind = "function"
+note = "Dynamic object collision walker entry: range check, then recursive walk 0x31930"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x000320F0
+name = "nj_tree_bounds_compute"
+kind = "function"
+note = "Walks a model tree and fills each model bounding sphere (called on area load)"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x000322F0
 name = "stage_emitter_placements_load"
 kind = "function"
@@ -134,11 +312,32 @@ note = "loads the effect emitter tables 0x492788 and 0x492878 (no model) at [sta
 source = "placements-spike design.md (feat/placements-models), the tracker item"
 
 [[symbol]]
+addr = 0x000324A0
+name = "stage_emitter_placements_load_switch_table"
+kind = "global"
+note = "A switch table stage_emitter_placements_load parks after its ret, 0x324A0-0x324B6: a 2-arm jump table and a 14-entry byte index table; the mov edi, edi at 0x3249E is alignment, not a prologue"
+source = "data-runs (fix/data-runs-not-code): gen switch reads, XBE bytes"
+
+[[symbol]]
 addr = 0x000327F0
 name = "stage_emitter_placements_spawn"
 kind = "function"
 note = "spawns every record of one effect emitter placement table"
 source = "placements-spike design.md (feat/placements-models), the tracker item"
+
+[[symbol]]
+addr = 0x00032DC0
+name = "gfx_stage_prop_draw"
+kind = "function"
+note = "Draws one stage placement record from sub_00032C10 (stage pass 0x68E70): type +1 indexes 36-byte table 0x3F2780; pos +4, RotX/Z/Y, nj_model_tree_draw"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00033A20
+name = "gfx_render_state_set_cached"
+kind = "function"
+note = "SetRenderState(esi=state, edi=value) with game cache 0xAD76FC and change count 0xAD76E0; inlined D3D simple/deferred/complex state paths"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
 addr = 0x000348A0
@@ -162,11 +361,112 @@ note = "Resets the matrix-ring slot index [0xAD7BBC] to 1 once per frame, throug
 source = "free-camera spike.md"
 
 [[symbol]]
+addr = 0x00035AE0
+name = "gfx_sys_textures_load"
+kind = "function"
+tier = "likely"
+note = "likely: Loads media\\dds\\sys_white.dds and sys_black.dds as textures at boot (sys_main_loop)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00035F10
+name = "sys_media_path_build"
+kind = "function"
+tier = "likely"
+note = "likely: Builds media\\%s or lng_%s\\%s paths for a file name (gfx_texture_file_load)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x000364D0
+name = "gfx_texture_create_from_memory"
+kind = "function"
+note = "Creates a texture from a loaded file image (XPR magic or D3DX fallback)"
+source = "openspec/changes/archive/2026-10-06-present-frames/design.md"
+
+[[symbol]]
+addr = 0x000367D0
+name = "gfx_texture_file_load"
+kind = "function"
+note = "Loads one texture file and creates the texture, waiting on the loader thread"
+source = "openspec/changes/archive/2026-10-06-present-frames/design.md;analysis/research/hot-threads-macos.md"
+
+[[symbol]]
+addr = 0x00036A80
+name = "gfx_icb_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads media\\icb\\%s.icb (or media\\tga\\%s.tga) with sys_file_read"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00037010
+name = "gfx_texlist_load_timed"
+kind = "function"
+note = "Tick-timed wrapper around the texture list load 0x37090; adds elapsed time to 0xEC4C24"
+source = "openspec/changes/archive/2026-10-06-present-frames/design.md;analysis/research/hot-threads-macos.md"
+
+[[symbol]]
+addr = 0x00037090
+name = "gfx_texlist_load"
+kind = "function"
+note = "Loads each frame of a {frames,count} texture list; stores handles at frames+i*0x24+0x20"
+source = "openspec/changes/archive/2026-11-05-crystals-rewrite/design.md;analysis/research/hot-threads-macos.md"
+
+[[symbol]]
+addr = 0x00037530
+name = "gfx_texture_bind_extra_stages"
+kind = "function"
+note = "Binds or clears texture stages 1-3 (stage 3 from [0xADA030], 1 from texture pool 0x881088) through D3D SetTexture 0x2E1980 with caches 0xAD7B98..0xAD7BA0"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x000377B0
+name = "gfx_texture_bind_texlist"
+kind = "function"
+note = "Binds texture number eax (&0x3FFF, -1 = default 0xAAA964) of the current texlist [0xA723C8] to stage 0 (cached SetTexture), sets stage states, calls 0x37530"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00037C50
+name = "gfx_light_pool_add_typed"
+kind = "function"
+note = "Appends a light entry with a caller type word to the pool at 0x8E9088 (count 0xAACDFC), max 0x800"
+source = "openspec/changes/archive/2026-10-17-guest-one-cpu/design.md"
+
+[[symbol]]
 addr = 0x00037CE0
 name = "gfx_light_pool_add"
 kind = "function"
 note = "Adds a light to the pool (count 0xAACDFC, 36-byte entries at 0x8E9088), no lock"
 source = "archive/2026-10-17-guest-one-cpu design.md; archive/2026-10-17-mac-one-cpu proposal.md, the tracker item"
+
+[[symbol]]
+addr = 0x00037DA0
+name = "gfx_light_select_for_draw"
+kind = "function"
+note = "Picks pool lights for a visible model draw; render only"
+source = "openspec/changes/detail-bundle/design.md"
+
+[[symbol]]
+addr = 0x00038270
+name = "gfx_blend_mode_set"
+kind = "function"
+note = "Cached blend mode switch (mode 0-5 in edi) used around model draws"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x00038720
+name = "gfx_cull_mode_set"
+kind = "function"
+note = "Changes the D3D cull mode (cache 0xAD7948); flips it for the mirrored lower half of the sky"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md"
+
+[[symbol]]
+addr = 0x00038840
+name = "nj_model_tree_draw"
+kind = "function"
+note = "Walks a model node tree on the Ninja matrix stack and draws it (stage pass models)"
+source = "docs/known-gaps.md;openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
 
 [[symbol]]
 addr = 0x00038B00
@@ -204,6 +504,13 @@ note = "Tests models against the side cull planes"
 source = "free-camera spike.md; src/recomp_manual.c"
 
 [[symbol]]
+addr = 0x0003B3A0
+name = "gfx_sprite_cull_test"
+kind = "function"
+note = "Sprite and flare cull; returns non-zero code to skip (code 6 past cam_far)"
+source = "openspec/changes/detail-bundle/design.md"
+
+[[symbol]]
 addr = 0x0003B5C0
 name = "nj_world_view_compose"
 kind = "function"
@@ -225,11 +532,60 @@ note = "Ninja chunk model draw; current matrix in xmm4..7; ~100 callers"
 source = "engine-bridge-assessment design.md S4, the tracker item; free-camera spike.md"
 
 [[symbol]]
+addr = 0x0003BC20
+name = "nj_motion_key_lerp_vec3"
+kind = "function"
+note = "Ninja motion key lerp: 16-byte keys {frame, x, y, z}, count esi, float frame; wraps last to first; writes 3 floats; called by nj_motion_eval_node"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003C050
+name = "nj_motion_eval_node"
+kind = "function"
+note = "Evaluates one node motion (flags POS 1, ANG 2, SCL 4; key lists then u16 counts) at a frame, else node defaults +8/+0x14/+0x20; stores pos/ang/scl globals"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003D440
+name = "nj_motion_tree_walk"
+kind = "function"
+note = "Recursive node walk (child +0x2C, sibling +0x30) advancing a motion data pointer per node; calls nj_motion_eval_node 0x3C050, angle lerp 0x3DA00; entry 0x3DD20"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003E140
+name = "nj_object_tree_draw_pose"
+kind = "function"
+note = "Recursive object tree draw: per-node pose from 0x9FD968 (index 0xA9C268), translate, RotZ/Y/X, nj_matrix_scale, nj_draw_model; child +0x2C, sibling +0x30"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile; docs/known-gaps.md"
+
+[[symbol]]
 addr = 0x0003F940
 name = "nj_matrix_copy"
 kind = "function"
 note = "59-byte matrix copy eax->ecx; eax=0 stores xmm4-7, ecx=0 loads xmm4-7"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x0003F980
+name = "nj_matrix_push"
+kind = "function"
+note = "Pushes a copy of the current matrix on the Ninja matrix stack (index 0xAD8030)"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md"
+
+[[symbol]]
+addr = 0x0003FA00
+name = "nj_matrix_pop"
+kind = "function"
+note = "Pops the Ninja matrix stack"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md"
+
+[[symbol]]
+addr = 0x0003FA60
+name = "gfx_matrix_mul"
+kind = "function"
+note = "4x4 multiply A(eax) x B(ecx); stack arg dst, 0 = load result as the XMM current matrix (gfx_matrix_load_xmm); ~30 callers"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
 addr = 0x0003FC40
@@ -239,11 +595,32 @@ note = "Writes the c[112] light constant (derived from the view)"
 source = "free-camera design.md; free-camera spike.md"
 
 [[symbol]]
+addr = 0x0003FCE0
+name = "gfx_matrix_apply_point"
+kind = "function"
+note = "Transforms point ecx by matrix (stack arg) into edx incl. translation row; matrix 0 tail-jumps to the XMM version 0x2D4D10; ~90 callers"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003FF50
+name = "nj_matrix_scale"
+kind = "function"
+note = "Scales a matrix (edx, 0 = current) by sx,sy,sz; used for the sky dome"
+source = "openspec/changes/detail-bundle/design.md;openspec/changes/archive/2026-11-03-engine-extract/design.md"
+
+[[symbol]]
 addr = 0x00040AB8
 name = "gfx_flare_vis_read_site"
 kind = "label"
 note = "Code inside sub_00040440 that reads the flare/glow visibility results; scales the sprites by count/area"
 source = "archive/2026-10-07-pb-index-batch-cap design.md; archive/2026-10-17-occ-reports design.md"
+
+[[symbol]]
+addr = 0x00040BF0
+name = "gfx_effect_sprite_draw"
+kind = "function"
+note = "Effect/flare pass sprite; skips it when gfx_sprite_cull_test returns non-zero"
+source = "openspec/changes/detail-bundle/design.md"
 
 [[symbol]]
 addr = 0x00040F30
@@ -260,6 +637,13 @@ note = "Flare/glow proxy quad with a visibility test"
 source = "archive/2026-10-07-pb-index-batch-cap design.md"
 
 [[symbol]]
+addr = 0x000415E0
+name = "gfx_sprite_add_line3d"
+kind = "function"
+note = "Projects two 3D points (sub_00041510), offsets each end across the normalised screen direction by a width; queues a 0x34-byte sprite in the depth list sub_00035A80"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x00042190
 name = "hud_sprite_add"
 kind = "function"
@@ -274,11 +658,62 @@ note = "Full-screen fades, outside the sprite queue"
 source = "hud-anchors design.md, the tracker item"
 
 [[symbol]]
+addr = 0x000428D0
+name = "gfx_vertex_shader_assemble"
+kind = "function"
+tier = "likely"
+note = "likely: XGAssembleShader then CreateVertexShader; prints 'Failed to assemble %s' on error"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00042980
+name = "gfx_vs_matrix_upload"
+kind = "function"
+note = "Transposes matrix eax (0 = nj_matrix_stack top) and writes it to VS constants 0x64 and 0x68 through 0x2E4630 (SET_TRANSFORM_CONSTANT push)"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x00042AE0
 name = "cam_projection_setup"
 kind = "function"
 note = "Projection, cull planes and inverse view after each view build"
 source = "free-camera design.md; free-camera spike.md"
+
+[[symbol]]
+addr = 0x00042E50
+name = "gfx_screen_projection_set"
+kind = "function"
+note = "Builds camera screen projection into c[116..119] (shadow mapping to a screen-sized texture)"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md;the tracker item"
+
+[[symbol]]
+addr = 0x00043090
+name = "gfx_light_vs_consts_upload"
+kind = "function"
+note = "Packs the 6 selected lights (indices 0x67EF80, ~idx short form) from gfx_light_pool into 12 VS constants at 0x8C via 0x2E47C0; empty slots far -9999"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00043180
+name = "gfx_vertex_shader_select"
+kind = "function"
+note = "Maps a vertex format id (eax and 0xEFFF, FVF-like 0x10, 0x112, 0x211) to a shader handle; cached in 0x888638/0xAD76F4, then SetVertexShader sub_002E4C10"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00043B40
+name = "gfx_pixel_shader_assemble"
+kind = "function"
+tier = "likely"
+note = "likely: XGAssembleShader then CreatePixelShader; prints 'Failed to assemble %s' on error"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00043BE0
+name = "gfx_pixel_shader_select"
+kind = "function"
+note = "Pixel shader by id (cache word 0xA10C04) via sub_00033A00/SetPixelShader 0x2E5160; uploads fog colour 0xAD8070 /255 and constants with 0x2E5360"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
 addr = 0x00044090
@@ -344,6 +779,13 @@ note = "Loader-thread path that adds lights to the pool; also reads the inverse 
 source = "archive/2026-10-17-guest-one-cpu proposal.md; free-camera design.md"
 
 [[symbol]]
+addr = 0x00049180
+name = "tc_local_zone_at_point"
+kind = "function"
+note = "Scans 64 zone records at 0xADA0B4 (sphere, owner); zone type 1-5 maps to PAUSE/SLOW/FF/REW/REC bits of stage_play_mode; returns a foreign zone type at a point"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x00049970
 name = "ent_zone_test_sphere"
 kind = "function"
@@ -363,6 +805,13 @@ name = "ent_zone_test_type3"
 kind = "function"
 note = "zone type 3 test (shape not decoded)"
 source = "entity-system-spike design.md part C (spike/enemy-respawn 4da65a8), the tracker item"
+
+[[symbol]]
+addr = 0x0004D740
+name = "gfx_billboard_matrix_set"
+kind = "function"
+note = "Camera-facing billboard matrix (camera angles) used by enemy and effect draws"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
 
 [[symbol]]
 addr = 0x0004E020
@@ -412,6 +861,13 @@ name = "ent_enemy_remove"
 kind = "function"
 note = "unlink and free one enemy (ESI = list node); runs only when an object's update fn (+0x98) returns nonzero, or at stage teardown, so dead enemies stay listed"
 source = "entity-system-spike design.md part B (spike/entity 9770730), the tracker item"
+
+[[symbol]]
+addr = 0x0004EDC0
+name = "ent_enemy_list_unlink"
+kind = "function"
+note = "Unlinks an enemy node from its list; first step of ent_enemy_remove"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md"
 
 [[symbol]]
 addr = 0x0004EE20
@@ -492,6 +948,21 @@ note = "fastcall(?, list): first free 0xD-byte node slot after the object slots"
 source = "entity-system-spike design.md part B (spike/entity 9770730), the tracker item"
 
 [[symbol]]
+addr = 0x00050DB0
+name = "ent_enemy_node_tree_release"
+kind = "function"
+note = "Recursively releases child and sibling nodes and clears their pool used bytes on enemy removal"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md"
+
+[[symbol]]
+addr = 0x00052060
+name = "snd_voice_play"
+kind = "function"
+tier = "likely"
+note = "likely: Starts voice\\%s.adx (sprintf, ADXT_SetOutVol, ADXT_StartFname)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000550C0
 name = "hud_cutscene_dim"
 kind = "function"
@@ -504,6 +975,30 @@ name = "stage_frame_pre_55220"
 kind = "function"
 note = "First call of the stage frame sub_00064850, before sub_00071230"
 source = "free-camera spike.md 9.6, the tracker item"
+
+[[symbol]]
+addr = 0x00058CB0
+name = "evt_camera_file_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads media\\event\\EVCAMST%02d%02d_%03d.CAM into a malloc'd buffer"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0005A9B0
+name = "evt_script_file_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads an event's .EVB (lng_%s\\event\\movie_%03d_%s.EVB or media\\event\\ST%02d%02d_%03d.EVB)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0005B190
+name = "gfx_postfx_init"
+kind = "function"
+tier = "likely"
+note = "likely: Assembles the glare and focus shaders (psGlare4, psFocusOut42, vsFocusOut4) and creates their render target textures at boot"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0005B240
@@ -539,6 +1034,14 @@ name = "gfx_post_mode4"
 kind = "function"
 note = "Post mode 4 effect with its own shader"
 source = "archive/2026-10-07-glow-toggle design.md; enhancements spec.md"
+
+[[symbol]]
+addr = 0x0005C810
+name = "hud_font_arial16_load"
+kind = "function"
+tier = "likely"
+note = "likely: Loads media\\Fonts\\Arial_16.abc and Arial_16.tga"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0005C930
@@ -598,6 +1101,13 @@ note = "Main loop: poll, frame, vblank spin at 0x60475 on [0xAE7388] >= [0x3FD34
 source = "archive/2026-10-17-fps-pacing design.md; deviations spec.md; archive/2026-10-13-input-real-devices design.md"
 
 [[symbol]]
+addr = 0x00060468
+name = "sys_frame_vblank_wait"
+kind = "function"
+note = "Frame wait: spins until sys_vblank_count reaches sys_vblank_wait, then tail-jumps to 0x602D0"
+source = "openspec/changes/archive/2026-11-03-deterministic-mode/design.md"
+
+[[symbol]]
 addr = 0x000604A0
 name = "sys_vblank_callback"
 kind = "function"
@@ -617,6 +1127,13 @@ name = "stage_area_setup_glow_site"
 kind = "label"
 note = "Code inside sub_000606F0 (the area setup) that writes the glow weight 0xADC744; not a branch target"
 source = "archive/2026-10-07-glow-toggle design.md"
+
+[[symbol]]
+addr = 0x00061D60
+name = "stage_teardown"
+kind = "function"
+note = "Stage teardown; with arg 1 (retry) removes every enemy through sub_0004ED30"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md; openspec/changes/archive/2026-11-03-entity-system-spike/design.md"
 
 [[symbol]]
 addr = 0x00062550
@@ -669,6 +1186,13 @@ note = "Pause/menu handler plus the world update; per-player loop; computes worl
 source = "free-camera spike.md 9.6, the tracker item; entity-system-spike design.md; archive/2026-10-07-recomp-test-flag-join notes.md; entity-system-spike design.md part C (spike/enemy-respawn 4da65a8), the tracker item; src/recomp/gen, the tracker item"
 
 [[symbol]]
+addr = 0x00067CF0
+name = "ent_player_stage_step"
+kind = "function"
+note = "Per-player step in the stage frame (called at 0x670F6/0x670FD by stage_update); runs ent_player_update"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x00067E60
 name = "stage_render"
 kind = "function"
@@ -697,6 +1221,20 @@ note = "Draws lives dots, Time, gauge bracket, yellow arc, TS label and '/ 5' (l
 source = "hud-anchors design.md"
 
 [[symbol]]
+addr = 0x0006F940
+name = "hud_teammate_bar_draw"
+kind = "function"
+note = "Draws a teammate bar (four quads) under the player panel"
+source = "config/hud.toml; the tracker item"
+
+[[symbol]]
+addr = 0x00070A20
+name = "hud_boss_health_bar_draw"
+kind = "function"
+note = "Boss health bar at upper right: name text, fill, cap and frame; slides in from the right"
+source = "config/hud.toml; openspec/changes/hud-anchors/design.md; the tracker item"
+
+[[symbol]]
 addr = 0x00071230
 name = "stage_frame_step_71230"
 kind = "function"
@@ -718,6 +1256,13 @@ note = "time-control HUD, called from stage_render: reads held (tc_team_record +
 source = "src/recomp/gen, the tracker item (crystal spike, spike/crystals)"
 
 [[symbol]]
+addr = 0x00074FF0
+name = "ent_enemy_list_register_regions"
+kind = "function"
+note = "Registers the enemy list header 0xAF0E88 and pool as time-record regions for checkpoint restore"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md"
+
+[[symbol]]
 addr = 0x00075210
 name = "stage_area_init"
 kind = "function"
@@ -732,11 +1277,25 @@ note = "Restores a stage snapshot that includes the world-stop flag 0xAF0EF4 (at
 source = "free-camera spike.md 9.6, the tracker item; src/free_camera.c"
 
 [[symbol]]
+addr = 0x00078350
+name = "ent_item_pool_reset"
+kind = "function"
+note = "Clears ent_item_pool and the spawn serial 0xB2A744 at the start of item setup and on retry"
+source = "openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md; openspec/changes/oc-quick-iteration/design.md"
+
+[[symbol]]
 addr = 0x000783B0
 name = "stage_item_setup"
 kind = "function"
 note = "item stage setup: loads 0x491C18[stage] as the item set; 0x491D08[stage] instead when 0xB22E3C == 2 and stage_team_mode 0xB21CB4 is 0 or 1 (the 2P set, see stage_item_set_select); 0x492968[(0xEC4CE8 or 0xEC4CE4) << 4] in the hub drills (0xEC4CF8 != 0, or 0xEC4CE0 set and stage_current == 0xB871AC); then, outside the hub drills, spawns every record of 0x491DF8[stage] (the collectibles: time stones 0x2A-0x35, coins 0x36-0x41, medals 0x42-0x47, Tom Tom medals 0x48-0x4D) through ent_item_spawn; outside M64 (0x1C) both loops skip records when team mode 0xB21CB4 >= 2 or 0xB21C9C != 0; on M14 in Sweepers the item loop (0x784C4-0x784F7) spawns only records whose class dword is 0x23"
 source = "placements-spike design.md (feat/placements-models), the tracker item"
+
+[[symbol]]
+addr = 0x00078650
+name = "stage_item_models_mark"
+kind = "function"
+note = "Marks the item models for the stage from the same 1P/2P item list pick as stage_item_setup"
+source = "src/stage_edit_logic.h; openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md"
 
 [[symbol]]
 addr = 0x000794D0
@@ -824,6 +1383,20 @@ note = "draws an item's debris piece: the item type is the entity's +0xF byte; r
 source = "placements-spike design.md (feat/placements-models), the tracker item review"
 
 [[symbol]]
+addr = 0x00091F10
+name = "ent_item_respawn"
+kind = "function"
+note = "Item respawn: reads the 1P item list 0x491C18[stage] by the slot +0xD record index"
+source = "openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md"
+
+[[symbol]]
+addr = 0x00092180
+name = "ent_item_type_respawns"
+kind = "function"
+note = "True if item (type, held class) respawns; setup then stores the record index at slot +0xD"
+source = "openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md; src/stage_edit_logic.h"
+
+[[symbol]]
 addr = 0x00092370
 name = "hud_gold_draw"
 kind = "function"
@@ -836,6 +1409,20 @@ name = "ent_gun_buy_ammo"
 kind = "function"
 note = "a gun's ammo per purchase or pickup: the gun table's +0xC for its id, the code's default for a gun not listed"
 source = "shop-api design.md Findings (feat/shop-api), the tracker item"
+
+[[symbol]]
+addr = 0x00097D60
+name = "ent_item_light_cache_select"
+kind = "function"
+note = "Per ent_item_pool entry: compares pos with saved 0xB29B28; sets light cache mode 0xE790FC (1 reuse, 2 refresh) and slot 0xE4D0C8 read by 0x1D4160"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00098D80
+name = "stage_item_extra_crate_count"
+kind = "function"
+note = "Gates the item setup tail (easy, 2P co-op, VS) and picks the per-stage count of extra crates for it"
+source = "openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md; src/stage_edit_logic.c; docs/mods/stage_edit.md; the tracker item"
 
 [[symbol]]
 addr = 0x00098E30
@@ -859,6 +1446,41 @@ note = "loads the gimmick placement set 0x491EE8 at [stage] (it reads 0x491FD8 a
 source = "placements-spike design.md (feat/placements-models), the tracker item"
 
 [[symbol]]
+addr = 0x000C7360
+name = "ent_gimmick_block_draw"
+kind = "function"
+note = "Draw of class 0x52 gimmicks (blocks); builds the rotation matrix in xmm4-xmm7"
+source = "openspec/changes/archive/2026-11-03-placements-spike/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x000DAE50
+name = "gfx_sprite_face_view_callback"
+kind = "function"
+note = "Pointer-reached caller of gfx_sprite_face_view_draw; passes types 0x36B, 0x46B, 0x56B"
+source = "docs/known-gaps.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x000DAE80
+name = "gfx_sprite_face_view_players"
+kind = "function"
+note = "Stage 0x1C only: loops the player table 0xB22BA4 and draws type 0x6B entries via gfx_sprite_face_view_draw"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; docs/known-gaps.md"
+
+[[symbol]]
+addr = 0x000DAEC0
+name = "gfx_sprite_face_view_draw"
+kind = "function"
+note = "Turns a sprite by the camera angles to face the view and draws it; wrapped for the free camera"
+source = "src/recomp_manual.c; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x000E0520
+name = "ent_object_list_update"
+kind = "function"
+note = "Per-frame walk of the object list at 0xB22E20 (pool includes ent_item_pool), end of stage_update"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x000E0760
 name = "stage_ambient_placements_load"
 kind = "function"
@@ -878,6 +1500,13 @@ name = "stage_map_read_b"
 kind = "function"
 note = "Reads the stage map table 0x40D180 (root to 0xB87180, texlist onward)"
 source = "engine-extract design.md (feat/engine-extract 69972d7)"
+
+[[symbol]]
+addr = 0x000E2CD0
+name = "stage_code_objects_setup"
+kind = "function"
+note = "Per-stage setup of code-held objects: bakes roots and registers handler lists (M14 stage objects)"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
 addr = 0x000E3B50
@@ -901,11 +1530,81 @@ note = "Mission switch(n): sets the mission [0xB871B0] and runs its init 0xE3B50
 source = "src/pad_input.c, the tracker item"
 
 [[symbol]]
+addr = 0x000E4440
+name = "gfx_reflection_parts_draw"
+kind = "function"
+note = "Draws each planar reflection part mirrored in Y into the reflection render target"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; game.toml; the tracker item"
+
+[[symbol]]
 addr = 0x000E58D0
 name = "gfx_stage_pass_e58d0"
 kind = "function"
 note = "Stage draw pass; calls 0x216D70 (stage view build)"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x000E61A0
+name = "gfx_stage_code_roots_draw"
+kind = "function"
+note = "Per-stage draw of model roots not in the tables (sky, glass floor, glows); also spawns and steps effects"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x000E6FA0
+name = "gfx_stage_scenery_draw"
+kind = "function"
+note = "Stage pass scenery draw: M13 grass and eye-relative models via sub_001D72E0"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x000E7950
+name = "gfx_stage_group_pass_draw"
+kind = "function"
+note = "Stage pass that draws a view model groups with per-group cam_far_cull toggles"
+source = "openspec/changes/detail-bundle/design.md; src/lod_table.h"
+
+[[symbol]]
+addr = 0x000E7F90
+name = "gfx_stage_lights_add"
+kind = "function"
+note = "Adds the stage lights from per-stage tables to the global light pool, with a sin pulse off the world clock"
+source = "openspec/changes/archive/2026-10-17-guest-one-cpu/proposal.md"
+
+[[symbol]]
+addr = 0x000E82D0
+name = "stage_point_zone_test"
+kind = "function"
+note = "Switch on stage_current (byte table 0xE8664): hard-coded box and circle tests of point ecx against float table 0x3DEExx; returns 0/1; ~26 entity callers"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x000E8910
+name = "stage_collide_point_tri_dist_sq"
+kind = "function"
+note = "Squared distance point ecx to triangle eax (base, edges +0xC/+0x18), region-based, optional s,t out; used by stage_collision_tri_precheck vs r*r"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x000E8DB0
+name = "stage_collision_tri_precheck"
+kind = "function"
+note = "Pre-check reject inside the per-triangle collision test sub_00165630"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x000EB550
+name = "hud_goal_message_draw"
+kind = "function"
+note = "Tutorial goal message box and text at upper right, with slide-in (Locate the 3 balloons)"
+source = "config/hud.toml; openspec/changes/hud-anchors/tasks.md; the tracker item"
+
+[[symbol]]
+addr = 0x000EB840
+name = "hud_goal_message_update"
+kind = "function"
+note = "Drives the tutorial goal message; sole caller of hud_goal_message_draw"
+source = "config/hud.toml; openspec/changes/hud-anchors/tasks.md; the tracker item"
 
 [[symbol]]
 addr = 0x000EEB40
@@ -922,6 +1621,13 @@ note = "Freeze every player for n frames (sets hit-stun byte [0xCD2440+0x60])"
 source = "archive/2026-10-07-stage1-water-spike spike.md; archive/2026-10-07-recomp-test-flag-join proposal.md"
 
 [[symbol]]
+addr = 0x000F1DC0
+name = "ent_player_get"
+kind = "function"
+note = "Returns the player object for index ecx (base 0xCD2440), or 0 if none"
+source = "openspec/changes/oc-quick-iteration/design.md; src/player_warp.h"
+
+[[symbol]]
 addr = 0x000F1FD0
 name = "hud_draw_dialogue"
 kind = "function"
@@ -934,6 +1640,13 @@ name = "hud_draw_objectives"
 kind = "function"
 note = "Mission objectives draw"
 source = "hud-anchors design.md"
+
+[[symbol]]
+addr = 0x000F4E80
+name = "ent_player_ride_detach"
+kind = "function"
+note = "Detaches the player object (eax) from a ride: clears the link at +0x2D4 and state byte +2"
+source = "openspec/changes/oc-quick-iteration/design.md; src/player_warp.h"
 
 [[symbol]]
 addr = 0x000F6D20
@@ -971,11 +1684,127 @@ note = "Object logic: counts frames while off-screen (LOD +0x2B4 == 0), then rai
 source = "free-camera tasks.md 2.2; lod-scale design.md; src/lod_scale.c"
 
 [[symbol]]
+addr = 0x00152D80
+name = "evt_stage_goal_sequence"
+kind = "function"
+note = "Stage goal sequence (state 0xB8BD54); writes the RETRY crystal count byte and the held RETRY"
+source = "openspec/changes/archive/2026-11-05-crystals-rewrite/design.md"
+
+[[symbol]]
+addr = 0x0015A930
+name = "fmv_shaders_create"
+kind = "function"
+tier = "likely"
+note = "likely: Assembles the movie vertex shaders (MovieVS2D, MovieVS3D) and sets up Sofdec's frame effects (mwPlyInitSfdFx)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0015B0E0
+name = "fmv_play_sfd"
+kind = "function"
+tier = "likely"
+note = "likely: Allocates Sofdec's work area and starts movie\\%s.sfd (mwPlyCalcWorkCprmSfd, mwPlyStartFnameLp)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0015B470
 name = "hud_draw_movie_quad"
 kind = "function"
 note = "Movie and stills full-screen quad (non-queue 2D)"
 source = "hud-anchors design.md"
+
+[[symbol]]
+addr = 0x0015B950
+name = "gfx_effect_attach_matrix"
+kind = "function"
+note = "Builds an effect spawn matrix by attachment type (1-6); reads camera [0x4B271C] for the camera-attached case"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015BAA0
+name = "gfx_effect_step_all"
+kind = "function"
+note = "Effect step: advances emitters and copies eye and view angles to 0xF2A6FC..0xF2A71C"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015BC40
+name = "gfx_effect_draw_pass"
+kind = "function"
+note = "Effect draw pass: copies eye and angles to 0xF2A6FC, then draws particles facing the view"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015C0D0
+name = "gfx_effect_particle_spawn"
+kind = "function"
+note = "Takes a particle record from free list [0xB8CBB4], builds its spawn matrix and initialises it"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015C4A0
+name = "gfx_effect_emitter_draw"
+kind = "function"
+note = "Draws an emitter particles turned to face the view (reads the 0xF2A6FC copies); effect and flare pass"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; openspec/changes/detail-bundle/design.md"
+
+[[symbol]]
+addr = 0x0015CE30
+name = "gfx_effect_draw_list"
+kind = "function"
+note = "Walks the emitter list and draws each eligible emitter through 0x15C4A0; counts them in 0xB8CBCC"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015CE70
+name = "gfx_effect_spawn"
+kind = "function"
+note = "Spawns an effect; many gameplay callers; camera-attached emitters take the camera position"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015D0A0
+name = "gfx_effect_spawn_count"
+kind = "function"
+note = "Computes an emitter spawn count from its age, window and rates"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015D310
+name = "gfx_effect_emitter_emit"
+kind = "function"
+note = "Gets the spawn count for an emitter and spawns that many particles"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015D3F0
+name = "gfx_effect_particle_init"
+kind = "function"
+note = "Initialises a new particle from emitter parameters with random draws (21 rand sites)"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015DFD0
+name = "gfx_effect_particle_update"
+kind = "function"
+note = "Per-particle update: age and rate gates, velocity and position integration, draw matrix"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0015EFD0
+name = "gfx_epm_file_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads media\\epm\\%s (effect files, ef_*.eff) into a malloc'd buffer"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0015FAA0
+name = "gfx_mix_file_load"
+kind = "function"
+tier = "likely"
+note = "likely: Loads a %s\\%s.mix file through the texture name and path helpers"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00160E70
@@ -992,6 +1821,190 @@ note = "Called once, at 0x652D7 in stage_update after the events; may write 0xAF
 source = "src/recomp_manual.c; free-camera spike.md 9.6, the tracker item"
 
 [[symbol]]
+addr = 0x00162DB0
+name = "stage_collide_dyn_register"
+kind = "function"
+note = "Finds caller-keyed or free entry in dynamic collider table 0xB90B90 (512 x 0xE0, cleared by 0x162D70, walked by 0x163160/0x163880); stores pos+matrix"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00163160
+name = "stage_collide_dynamic_objects"
+kind = "function"
+note = "Sphere query against dynamic objects (pots, platforms)"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00163550
+name = "stage_collide_sphere_query"
+kind = "function"
+note = "Player and entity sphere query: static stage octree unless flags&4, then dynamic objects"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001636C0
+name = "stage_collide_sphere_push"
+kind = "function"
+note = "Push-out wrapper: runs the sphere query, stores hit flag in 0xB90B88, moves centre by normal*penetration"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00163780
+name = "stage_collide_item_sphere_push"
+kind = "function"
+note = "Variant of the sphere push-out; called from ent_item_update_all_b"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00163880
+name = "stage_collide_probe_dynamic"
+kind = "function"
+note = "Probe query vs dynamic colliders (table 0xB90B90, models via nj_object_node_walk); stage_collide_probe calls it after the static walk 0x165D70"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00164100
+name = "stage_collide_probe"
+kind = "function"
+note = "Collision probe query (50 or 60 unit vertical probes by camera and stage objects)"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001642A0
+name = "stage_collision_bake"
+kind = "function"
+note = "Load-time bake of area models into world collision triangles and build of the octree"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001645A0
+name = "stage_collision_octree_subdivide"
+kind = "function"
+note = "Recursive octree subdivision: splits a node with more than 50 triangles"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001645D0
+name = "stage_collision_octree_split_node"
+kind = "function"
+note = "Splits one octree node into 8 children and fills their triangle reference lists"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001647C0
+name = "stage_collision_tri_in_node"
+kind = "function"
+note = "Triangle-box test used to place a triangle in an octree child (box half-size h*0.5+0.1)"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00164850
+name = "stage_collision_bake_tree"
+kind = "function"
+note = "Walks an area model tree applying node transforms and bakes each model"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00164A80
+name = "stage_collision_bake_model"
+kind = "function"
+note = "Bakes one model: transforms its vertex list then reads its strip chunks"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00164B00
+name = "stage_collision_bake_vertices"
+kind = "function"
+note = "Transforms a model vertex list into 0x65EF00, 32 bytes per vertex"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00164ED0
+name = "stage_collision_bake_strips"
+kind = "function"
+note = "Reads strip chunks 0x40/0x41, writes 0x48-byte collision triangles and grows the world AABB"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00165200
+name = "stage_collision_tri_finish"
+kind = "function"
+note = "Fills each collision triangle normal, centroid and bounding radius"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00165380
+name = "stage_collide_static_query"
+kind = "function"
+note = "Per-query static stage walk: bumps stamp 0xEC5000, tests cached node list or recurses the octree"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001654E0
+name = "stage_collide_octree_recurse"
+kind = "function"
+note = "Recursive octree walk rejecting nodes against the sphere and testing referenced triangles"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00165630
+name = "stage_collide_sphere_triangle"
+kind = "function"
+note = "Per-triangle sphere test (face, edge, vertex) keeping the best contact"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md; openspec/changes/archive/2026-11-05-collision-overlay/design.md"
+
+[[symbol]]
+addr = 0x00165C90
+name = "stage_collide_octree_find_leaf"
+kind = "function"
+note = "Recursive descent of the stage collision octree to the leaf cube (centre +0x28, size +0x34) that holds a point; writes the leaf to *out"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00165E60
+name = "stage_collide_probe_octree_walk"
+kind = "function"
+note = "Probe octree walk: recurses 8 children, tests leaf triangles with stage_collide_probe_triangle, steps on to the next leaf in stage_collision_octree"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile; note on stage_collide_probe_triangle"
+
+[[symbol]]
+addr = 0x00166160
+name = "stage_collide_probe_triangle"
+kind = "function"
+note = "Sibling of the sphere triangle test used by the probe octree walk 0x165E60; same class skip flags"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00166590
+name = "stage_collide_probe_box_test"
+kind = "function"
+note = "Segment (eax, edx) vs box (centre ecx, half size arg) with outcode bits; called by the probe octree walk 0x165E60 before the triangle tests"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x00169D10
+name = "stage_section_load"
+kind = "function"
+note = "Section switch on stage index (byte table 0x169F78, jump table 0x169F1C) that loads the stage section"
+source = "openspec/changes/archive/2026-11-03-placements-spike/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0016A2B0
+name = "sys_stage_sections_load"
+kind = "function"
+tier = "likely"
+note = "likely: XLoadSection of the stage's model sections (GIMCOM, MDL*, MOTP0) from stage_area_setup"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0016A3D0
+name = "sys_stage_sections_free"
+kind = "function"
+tier = "likely"
+note = "likely: XFreeSection of the stage's model sections from stage_teardown"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0016A870
 name = "menu_inplay_flag_clear"
 kind = "function"
@@ -1006,6 +2019,13 @@ kind = "function"
 note = "Sets 0x449F40 and frees the handle list 0xEC5050 (count 0xEC5058) when 0xAE73B4 is 0"
 source = "free-camera spike.md 9.2"
 conflict = "spike.md 9.2 first said 0x449F40 is 1 outside play; 9.6 corrected: 1 in play, 0 in menu; kept 9.6"
+
+[[symbol]]
+addr = 0x0016F660
+name = "hud_boss_panel_draw"
+kind = "function"
+note = "Per-boss dispatch that draws a panel with the boss health bar (0x70A20) and its own text"
+source = "openspec/changes/hud-anchors/design.md; openspec/changes/hud-anchors/tasks.md"
 
 [[symbol]]
 addr = 0x00171120
@@ -1036,11 +2056,39 @@ note = "Character draw: uses LOD +0x2B4 for node ranges, anim snapping, face pas
 source = "lod-scale design.md; free-camera tasks.md 2.2"
 
 [[symbol]]
+addr = 0x00193CF0
+name = "ent_character_pose_build"
+kind = "function"
+note = "24 KB, only caller ent_character_draw; per player index; 63 calls to the motion tree eval sub_0003D440 and 39 to sub_0003DD20; fills pose buffer 0x9FD968"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x0019A2C0
 name = "gfx_lod_select"
 kind = "function"
 note = "Projects a sphere (y+5, r 10) to a 640x480 screen radius, picks LOD from table 0x450B08"
 source = "lod-scale design.md, the tracker item; src/lod_scale.c"
+
+[[symbol]]
+addr = 0x0019D620
+name = "ent_player_near_point"
+kind = "function"
+note = "Returns the player (esi, 0x30C struct, pos +0xEC) when within arg radius plus a per-type radius of a point, after state filters; else 0; item, player updates call it"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0019E2B0
+name = "nj_object_tree_model_swap"
+kind = "function"
+note = "Recursive node walk replacing node models (+4) from remap tables 0x450B38-0x450D38 via sub_0003E600; mode 0xEC5068: 1 save, 2 restore (0xCCA360, 0xCD1480)"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0019F9F0
+name = "tc_crystal_record_reset_player"
+kind = "function"
+note = "Resets one character part of the time-crystal record"
+source = "openspec/changes/archive/2026-11-03-crystal-sets/design.md"
 
 [[symbol]]
 addr = 0x0019FFB7
@@ -1057,6 +2105,34 @@ note = "fires player*'s weapon: takes one ammo, picks shot type, speed and count
 source = "shop-api design.md Findings (feat/shop-api), the tracker item"
 
 [[symbol]]
+addr = 0x001A3160
+name = "ent_player_collision_sphere"
+kind = "function"
+note = "Player collision sphere offset and radius per character and state; runs the push-out 0x1636C0"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x001A4100
+name = "ent_player_stage_start_reset"
+kind = "function"
+note = "Stage-start rebuild of player records, including zeroing and rebuilding the time-crystal record"
+source = "openspec/changes/archive/2026-11-03-crystal-sets/design.md; openspec/changes/archive/2026-11-05-crystals-rewrite/design.md"
+
+[[symbol]]
+addr = 0x001A6E00
+name = "hud_radar_draw"
+kind = "function"
+note = "Radar: turns the dots by minus camera yaw; called from stage_render"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x001A8CF0
+name = "tc_frame_region_append"
+kind = "function"
+note = "Appends a region copy to a time-record frame (count at frame+0xC, used bytes at +0x10)"
+source = "openspec/changes/oc-quick-iteration/tasks.md"
+
+[[symbol]]
 addr = 0x001A8D80
 name = "tc_frame_copy"
 kind = "function"
@@ -1069,6 +2145,37 @@ name = "tc_frame_step"
 kind = "function"
 note = "steps the time-record ring (frame 0xDDD188, frame ptr 0xDD9BAC), pages through sub_001A94C0 / sub_001A93F0, then runs tc_frame_copy"
 source = "the tracker item review; src/recomp/gen, the tracker item"
+
+[[symbol]]
+addr = 0x001A90F0
+name = "tc_checkpoint_restore"
+kind = "function"
+note = "Checkpoint restore: copies the checkpoint time-record frame back over live memory"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md; openspec/changes/archive/2026-11-03-crystal-sets/design.md"
+
+[[symbol]]
+addr = 0x001A9220
+name = "tc_rec_file_reset"
+kind = "function"
+tier = "likely"
+note = "likely: Deletes and recreates z:\\blinx2_%03d.rec, the time-control recording spill file on the cache drive"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001A9320
+name = "tc_rec_file_write"
+kind = "function"
+tier = "likely"
+note = "likely: Writes a z:\\blinx2_%03d.rec block (from tc_rew_start and stage_update)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001A93F0
+name = "tc_rec_file_read"
+kind = "function"
+tier = "likely"
+note = "likely: Reads a z:\\blinx2_%03d.rec block back (from tc_frame_step)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001A95A0
@@ -1093,6 +2200,44 @@ note = "registers a memory region (ptr, size, flag) with the time record; table 
 source = "entity-system-spike design.md part B (spike/entity 9770730), the tracker item"
 
 [[symbol]]
+addr = 0x001B15C0
+name = "menu_shop_sell"
+kind = "function"
+note = "Shop selling: a sale pays half the list price"
+source = "openspec/changes/archive/2026-11-03-shop-api/design.md"
+
+[[symbol]]
+addr = 0x001B7130
+name = "sys_save_delete"
+kind = "function"
+tier = "likely"
+note = "likely: Mounts the memory unit (%c:\\), XDeleteSaveGame, unmounts"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B71E0
+name = "sys_mu_mount_root"
+kind = "function"
+tier = "likely"
+note = "likely: Mounts a memory unit and builds its %c:\\ root path"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B73F0
+name = "sys_save_create"
+kind = "function"
+tier = "likely"
+note = "likely: XCreateSaveGame and writes SaveImage.xbx from a surface"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B7AA0
+name = "sys_save_free_clusters_update"
+kind = "function"
+note = "Queries save drive free space and keeps free clusters >> 14 (global 0x6580A4)"
+source = "openspec/changes/archive/2026-11-03-deterministic-mode/design.md"
+
+[[symbol]]
 addr = 0x001B7B60
 name = "sys_save_device_scan"
 kind = "function"
@@ -1114,11 +2259,48 @@ note = "Texture-cache copy second step: reopens CREATE_ALWAYS, sets true EOF"
 source = "archive/2026-10-06-kernel-memory-and-files tasks.md 1.13"
 
 [[symbol]]
+addr = 0x001B83B0
+name = "sys_lang_dir"
+kind = "function"
+tier = "likely"
+note = "likely: Builds the lng_%s folder name of the current language"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001B8830
 name = "sys_file_read"
 kind = "function"
 note = "Reads a file (used by the edit_char .edt loader)"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x001B9A70
+name = "gfx_shadow_shaders_create"
+kind = "function"
+tier = "likely"
+note = "likely: Assembles the shadow shaders (ShadowVS, FadeShadowPS, CnstShadowPS) at boot"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BAF00
+name = "gfx_edge_list_toggle"
+kind = "function"
+note = "Edge pair list toggle (8-byte pairs in esi, count ecx): removes a match by swap with last, else appends reversed; returns new count; caller strip builder 0x1BA130"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001BF8D0
+name = "menu_story_shop_stock_filter"
+kind = "function"
+note = "Story shop stock filter: for the current team ([0xCD246F] 0 Sweepers, else Tom Tom) clears the stock byte of every record of the four lists that team's shop never sells; called first by menu_story_shop_build. Five of its eight loops are switches (menu_story_shop_stock_filter_tables)"
+source = "notes/progress-page/replaced-items.md, shop-helper.md; data-runs (fix/data-runs-not-code)"
+
+[[symbol]]
+addr = 0x001BFA04
+name = "menu_story_shop_stock_filter_tables"
+kind = "global"
+note = "menu_story_shop_stock_filter's five switch tables, 0x1BFA04-0x1BFA8F: each a 2-arm jump table (keep, clear) plus a byte index table of 15, 22, 26, 16 and 15 records, with mov edi, edi or nop fillers between. They keep TSX-1 AT and TSX-2 TC (the Sweepers' 2P story pair) and the Laser Sight (fits only Tom Tom guns) out of the story shop, and each team's goods out of the other's"
+source = "notes/progress-page/replaced-items.md, shop-helper.md; data-runs (fix/data-runs-not-code)"
 
 [[symbol]]
 addr = 0x001BFB10
@@ -1135,6 +2317,27 @@ note = "Ends in jmp [ecx*4+0x1CE000] with table bytes after it; a phantom start 
 source = "archive/2026-10-17-mid-instruction-starts proposal.md, design.md, the tracker item"
 
 [[symbol]]
+addr = 0x001D4160
+name = "gfx_light_gather_cached"
+kind = "function"
+note = "Called by gfx_light_select_for_draw: replays cached light list 0xE79118+slot*0x34 or queries quadtree 0x1D4540; fills 0x67EF80, gfx_light_count_visible"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001D4540
+name = "gfx_light_quadtree_query"
+kind = "function"
+note = "Recursive x/z quadtree walk (centre +0x18/+0x20, half size +0x24, children, light list +0x10) testing each light with 0x1D4610"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001D4610
+name = "gfx_light_select_candidate"
+kind = "function"
+note = "Tests one light vs a sphere (frame stamp +0x22, radius +0xC); adds or replaces farthest in list 0xA71760; bumps gfx_light_count_visible"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x001D5FB0
 name = "evt_post_update_1"
 kind = "function"
@@ -1142,11 +2345,94 @@ note = "Called in stage_update after the event system, before 0x161120; may writ
 source = "free-camera spike.md 9.6, the tracker item; src/recomp_manual.c"
 
 [[symbol]]
+addr = 0x001D65D0
+name = "snd_se_boss_banks_load"
+kind = "function"
+tier = "likely"
+note = "likely: Loads the boss sound banks media\\se\\se_boss*.bin for the stage"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001D6CC0
+name = "snd_se_enemy_banks_load"
+kind = "function"
+tier = "likely"
+note = "likely: Loads the enemy and NPC sound banks media\\se\\se_enemy*.bin, se_npc.bin"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001D72E0
+name = "gfx_eye_relative_models_draw"
+kind = "function"
+note = "Translates to the camera eye and draws models via sub_00038270; only caller sub_000E6FA0"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x001D8C60
+name = "tc_enemy_update_gate"
+kind = "function"
+note = "Per-enemy time-control gate from ent_enemy_update_all: reads stage_play_mode PAUSE/REW bits and tc_world_clock, registers the 0x2C0 enemy with tc_region_register"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001D92F0
+name = "ent_model_edit_list_write"
+kind = "function"
+tier = "likely"
+note = "likely: Writes the model editor's parameters as text (pp2->... = %d lines) to an open file"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001DAA80
+name = "ent_model_edit_txt_delete"
+kind = "function"
+tier = "likely"
+note = "likely: Deletes edit_model\\mdl_param_list_tg/ts%03d.txt"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001DAAE0
+name = "ent_model_edit_list_save"
+kind = "function"
+tier = "likely"
+note = "likely: Writes '// BLINX2 MODEL_EDITER LIST' and the parameters to edit_model\\mdl_param_list_*.txt"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001DAC90
+name = "ent_model_edit_params_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads edit_model\\mdl_param_list_tg/ts%03d.edt with sys_file_read"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001F3E60
 name = "ent_char_desc_apply_edit"
 kind = "function"
 note = "Copies edit_char .edt bytes into a character descriptor at +0x3C..+0x6C"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x001F73C0
+name = "gfx_eye_facing_quads_draw"
+kind = "function"
+note = "Builds quads that face the eye; called by sub_00068E70 after the view builds"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x001F7FB0
+name = "gfx_eye_facing_matrix_build"
+kind = "function"
+note = "Builds a basis from the eye and two points, used for the eye-facing quads of sub_001F73C0"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x0020F4F0
+name = "stage_area_restart"
+kind = "function"
+note = "Runs stage teardown, then area setup (1, 0), then resets timers and per-player state"
+source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md"
 
 [[symbol]]
 addr = 0x00210660
@@ -1170,11 +2456,26 @@ note = "Builds the far sea's view fan (VB 0x3918 bytes) for 4:3; eax = sea objec
 source = "hor-plus-sea-fan design.md; mod-connectivity-layer design.md"
 
 [[symbol]]
+addr = 0x00215C70
+name = "gfx_sea_texture_load"
+kind = "function"
+tier = "likely"
+note = "likely: Reads a texture file and copies it into a new locked texture for the sea stage (gfx_sea_stage_setup)"
+source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00215EA0
 name = "gfx_sea_stage_setup"
 kind = "function"
 note = "Calls the sea fan build 0x215A40 once per stage"
 source = "hor-plus-sea-fan design.md"
+
+[[symbol]]
+addr = 0x002161C0
+name = "gfx_reflection_target_create"
+kind = "function"
+note = "Creates the planar reflection render target, 128, 256 or 512 square by stage (byte table 0x2162C4)"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; the tracker item; the tracker item"
 
 [[symbol]]
 addr = 0x00216D70
@@ -1191,11 +2492,25 @@ note = "Sea wave grid"
 source = "hor-plus-sea-fan design.md"
 
 [[symbol]]
+addr = 0x002173F0
+name = "gfx_wave_field_step"
+kind = "function"
+note = "Height-field wave equation step: 4-neighbour sum, coefficient clamped to 0.49, minus previous buffer, swaps buffers +0x24/+0x28; beside sea wave grids"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x002177E0
 name = "gfx_sea_wave_grid_b"
 kind = "function"
 note = "Sea wave grid"
 source = "hor-plus-sea-fan design.md"
+
+[[symbol]]
+addr = 0x00219940
+name = "gfx_reflection_render"
+kind = "function"
+note = "Draws an area first part list, mirrored, into the planar reflection target (area +0xAC bit 3)"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md; the tracker item"
 
 [[symbol]]
 addr = 0x00219DC0
@@ -1226,11 +2541,39 @@ note = "Game input module per-frame poll (XInputGetState)"
 source = "archive/2026-10-02-input tasks.md; archive/2026-10-13-input-real-devices design.md; src/recomp_manual.c"
 
 [[symbol]]
+addr = 0x0021C510
+name = "pad_record_repeat_update"
+kind = "function"
+note = "Updates pad record button bits and auto-repeat counters; doubles repeat delays when the pad divisor is 1"
+source = "openspec/changes/owned-logic-spike/design.md"
+
+[[symbol]]
 addr = 0x0021C710
 name = "pad_rumble"
 kind = "function"
 note = "Game input module rumble (XInputSetState)"
 source = "archive/2026-10-13-input-real-devices design.md; src/recomp_manual.c"
+
+[[symbol]]
+addr = 0x0021C760
+name = "pad_any_input"
+kind = "function"
+note = "Tests a pad record for any input: analog buttons, digital word, or any stick axis past the deadzone"
+source = "openspec/changes/fdm-forgiveness/design.md"
+
+[[symbol]]
+addr = 0x0021C850
+name = "snd_dsp_image_load"
+kind = "function"
+note = "Reads the DSP image file and downloads it to DirectSound (object at 0xEC4C0C)"
+source = "openspec/changes/archive/2026-11-03-audio/spike-results.md"
+
+[[symbol]]
+addr = 0x0021C8B0
+name = "snd_dsound_init"
+kind = "function"
+note = "Creates the DirectSound object at 0xEC4C0C and loads media se dsp.bin through snd_dsp_image_load"
+source = "openspec/changes/archive/2026-11-03-audio/spike-results.md"
 
 [[symbol]]
 addr = 0x00221270
@@ -1252,6 +2595,13 @@ name = "ent_class9_nest_init"
 kind = "function"
 note = "a class 9 nest state, reached only through the data pointer at 0x4ACD0C (ent_class9_nest_update's table); calls ent_class9_nest_spawn, then sets +0x98 = ent_class9_nest_update"
 source = "entity-mod-api design.md, the tracker item static audit"
+
+[[symbol]]
+addr = 0x0022BE40
+name = "stage_effect_pool_update"
+kind = "function"
+note = "Effect pool step called by stage_update after the object list; spawns entries with random values"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
 addr = 0x00258AB0
@@ -1339,10 +2689,25 @@ source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md; save-states design
 
 [[symbol]]
 addr = 0x0029817F
-name = "lib_xapi_startup"
+name = "lib_create_thread"
 kind = "function"
-note = "called from the XBE entry; creates the guest main thread (PsCreateSystemThreadEx)"
-source = "analysis/research/hot-threads-macos.md"
+note = "XAPI CreateThread; the XBE entry calls it to create the guest main thread (PsCreateSystemThreadEx)"
+source = "XbSymbolDatabase 20eced5 scan (config/symbols.xbsdb.toml)"
+conflict = "was lib_xapi_startup (analysis/research/hot-threads-macos.md): XbSymbolDatabase matches CreateThread, 6 stdcall args"
+
+[[symbol]]
+addr = 0x00298467
+name = "lib_xget_audio_flags"
+kind = "function"
+note = "XDK audio settings getter: reads the audio setting and adjusts it by XGetAVPack"
+source = "openspec/changes/native-widescreen/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x00298A7A
+name = "lib_xget_video_standard"
+kind = "function"
+note = "XGetVideoStandard"
+source = "openspec/changes/native-widescreen/design.md; the tracker item"
 
 [[symbol]]
 addr = 0x00298AA3
@@ -1367,11 +2732,53 @@ source = "src/main.c; specs/host-boot spec.md"
 in_gen = false
 
 [[symbol]]
+addr = 0x0029A9B9
+name = "lib_xget_av_pack"
+kind = "function"
+note = "XGetAVPack"
+source = "openspec/changes/native-widescreen/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x0029E46D
+name = "d3d_dx_vec3_normalize"
+kind = "function"
+note = "D3DXVec3Normalize (stdcall out, v): copies when length sq is 1, zero vector when 0, else divides by sqrt"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0029E5ED
+name = "d3d_dx_matrix_multiply"
+kind = "function"
+note = "D3DXMatrixMultiply SSE (stdcall out, m1, m2; ret 0xC): out rows = m1 row broadcasts times m2 rows; returns out"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0029E736
+name = "d3d_dx_matrix_inverse"
+kind = "function"
+note = "D3DXMatrixInverse (stdcall out, pdet, m; ret 0xC): cofactor 4x4 inverse, stores det if pdet, finite check of 1/det; cam_projection_setup calls it"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x0029EEF2
 name = "gfx_build_perspective"
 kind = "function"
 note = "perspective builder: (out 0xAC1870, fov, aspect, 1, [0x9FD95C]) from sub_00042AE0"
 source = "free-camera design.md; free-camera spike.md"
+
+[[symbol]]
+addr = 0x0029F960
+name = "lib_adxt_stop"
+kind = "function"
+note = "CRI ADXT_Stop (its parameter-error string); stage_update calls it when a countdown runs out"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x0029FED0
+name = "lib_adxt_pause"
+kind = "function"
+note = "CRI ADXT_Pause (its parameter-error string); called by stage_update"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
 addr = 0x002A02E0
@@ -1430,6 +2837,13 @@ note = "CRI ADX priority lock (pair with sub_002ACBA0)"
 source = "guest-priority-scheduling design.md; archive/2026-10-17-mac-one-cpu design.md, the tracker item"
 
 [[symbol]]
+addr = 0x002AE780
+name = "snd_adx_decode_stereo_block"
+kind = "function"
+note = "CRI ADX decode: two 18-byte channel frames, BE scale XOR key (key = key*mul+add & 0x7FFF), 4-bit predictor >>12, int16 clamp; called by pointer"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
 addr = 0x002D0450
 name = "fmv_decoder_callback"
 kind = "function"
@@ -1444,11 +2858,46 @@ note = "loads the matrix at eax into xmm4-7 (sub_0003F940 with ecx == 0)"
 source = "free-camera spike.md"
 
 [[symbol]]
+addr = 0x002D4BE0
+name = "gfx_matrix_identity_xmm"
+kind = "function"
+note = "Loads the identity matrix into xmm4..xmm7, the XMM current matrix"
+source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; the tracker item"
+
+[[symbol]]
 addr = 0x002D4C10
 name = "gfx_matrix_store_xmm"
 kind = "function"
 note = "stores xmm4-7 to the matrix at ecx (sub_0003F940 with eax == 0)"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x002D4C80
+name = "gfx_matrix_rotate_x_sincos_xmm"
+kind = "function"
+note = "Rotates the XMM current matrix about X from (sin, cos) args: mixes rows xmm5 and xmm6; only caller gfx_matrix_rotate_x_xmm"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x002D4CB0
+name = "gfx_matrix_translate_xmm"
+kind = "function"
+note = "Translates the XMM current matrix (xmm4..xmm7) by the vec3 argument"
+source = "openspec/changes/archive/2026-11-03-placements-spike/design.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x002D4E20
+name = "gfx_matrix_rotate_x_xmm"
+kind = "function"
+note = "RotX of the XMM current matrix by a radian angle: index angle*651.9 into gfx_sine_table, then sub_002D4C80; collision-spike design names it RotX; 500+ callers"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile; collision-spike design.md"
+
+[[symbol]]
+addr = 0x002D4E60
+name = "gfx_matrix_trig_init"
+kind = "function"
+note = "Sets the angle-to-sine-table constants (651.9 = 4096 / 2pi) used by the matrix rotations"
+source = "openspec/changes/archive/2026-11-03-placements-spike/design.md"
 
 [[symbol]]
 addr = 0x002D5678
@@ -1458,6 +2907,13 @@ note = "CRT atexit; static initializers push destructor thunks to it; gen has it
 source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md"
 in_gen = false
 ghidra_only = true
+
+[[symbol]]
+addr = 0x002D675C
+name = "lib_crt_pow"
+kind = "function"
+note = "CRT pow, args and result on the x87 stack; the walk uses it for speed decay"
+source = "openspec/changes/archive/2026-12-03-b2-full-diagonal-movement/design.md; the tracker item"
 
 [[symbol]]
 addr = 0x002D7024
@@ -1472,6 +2928,13 @@ name = "lib_crt_thread_start"
 kind = "function"
 note = "CRT thread-start routine passed to PsCreateSystemThreadEx (seeded)"
 source = "archive/2026-10-01-recomp-coverage proposal.md, specs/recomp-coverage spec.md; archive/2026-10-01-toolkit-memory-layout design.md"
+
+[[symbol]]
+addr = 0x002D8149
+name = "lib_crt_getptd"
+kind = "function"
+note = "CRT per-thread data block getter (allocates 0x88 bytes on first use); +0x14 is the rand seed"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
 
 [[symbol]]
 addr = 0x002D8294
@@ -1562,10 +3025,11 @@ conflict = "guest-priority-scheduling design.md calls it KickOff (with callees);
 
 [[symbol]]
 addr = 0x002E7E80
-name = "d3d_kick_pfb_flush"
+name = "d3d_gpu_get_or_newer"
 kind = "function"
-note = "Swap path: kicks a PFB flush, then spins on PGRAPH 0x400B10 vs the fence"
-source = "archive/2026-10-06-present-frames design.md"
+note = "D3D::GpuGetOrNewer; on the swap path: spins on PGRAPH 0x400B10 until the GPU's get position reaches the fence"
+source = "XDK 5849 libraries, exact match (config/symbols.xdk.toml)"
+conflict = "was d3d_kick_pfb_flush (archive/2026-10-06-present-frames design.md): xdklib matches D3D::GpuGetOrNewer exactly"
 
 [[symbol]]
 addr = 0x002E7F30
@@ -1583,10 +3047,11 @@ source = "archive/2026-10-01-xdk-library-hle design.md; archive/2026-10-17-scaff
 
 [[symbol]]
 addr = 0x002E95B0
-name = "d3d_format_to_av"
+name = "d3d_map_to_linear_format"
 kind = "function"
-note = "maps D3DFORMAT to the AV format codes"
-source = "archive/2026-10-17-present-mode-height design.md"
+note = "D3D::MapToLinearD3DFORMAT: a swizzled D3DFORMAT's linear counterpart"
+source = "XDK 5849 libraries, exact match (config/symbols.xdk.toml)"
+conflict = "was d3d_format_to_av, noted as mapping D3DFORMAT to the AV format codes (archive/2026-10-17-present-mode-height design.md): xdklib matches D3D::MapToLinearD3DFORMAT exactly"
 
 [[symbol]]
 addr = 0x002EA2E0
@@ -1597,10 +3062,11 @@ source = "archive/2026-10-01-xdk-library-hle design.md; src/recomp_manual.c"
 
 [[symbol]]
 addr = 0x002EA4E0
-name = "d3d_vblank_dpc_ack"
+name = "d3d_miniport_vblank"
 kind = "function"
-note = "called by the vblank DPC; spins at 0x002EA590 on PMC_INTR_0 bit 24"
-source = "archive/2026-10-06-kernel-memory-and-files tasks.md; analysis/research/hot-threads-macos.md"
+note = "D3D::CMiniport::VBlank; called by the vblank DPC; spins at 0x002EA590 on PMC_INTR_0 bit 24"
+source = "XDK 5849 libraries, exact match (config/symbols.xdk.toml)"
+conflict = "was d3d_vblank_dpc_ack (archive/2026-10-06-kernel-memory-and-files tasks.md; analysis/research/hot-threads-macos.md): xdklib matches D3D::CMiniport::VBlank exactly"
 
 [[symbol]]
 addr = 0x002EAC90
@@ -1681,10 +3147,11 @@ source = "src/env/recomp_env_game.h"
 
 [[symbol]]
 addr = 0x00333BD1
-name = "snd_direct_sound_create"
+name = "snd_create_sound_buffer"
 kind = "function"
-note = "DirectSoundCreate path (outermost DSOUND frame in the boot doorbell spin)"
-source = "audio spike-results.md"
+note = "DSOUND CDirectSound::CreateSoundBuffer; the outermost DSOUND frame in the boot doorbell spin. DirectSoundCreate is 0x00333E52"
+source = "XbSymbolDatabase 20eced5 scan (config/symbols.xbsdb.toml)"
+conflict = "was snd_direct_sound_create (audio spike-results.md, DirectSoundCreate path): XbSymbolDatabase matches CDirectSound_CreateSoundBuffer"
 
 [[symbol]]
 addr = 0x003340D7
@@ -1846,10 +3313,11 @@ source = "archive/2026-10-13-input-real-devices design.md"
 
 [[symbol]]
 addr = 0x0036810F
-name = "lib_mu_mount_2"
+name = "lib_xunmount_mu"
 kind = "function"
-note = "second memory-unit mount helper (with sub_00367FDD)"
-source = "archive/2026-10-13-input-real-devices design.md"
+note = "XAPI XUnmountMU(port, slot): unmounts a memory unit (pairs with lib_mu_mount, XMountMUA)"
+source = "XbSymbolDatabase 20eced5 scan (config/symbols.xbsdb.toml)"
+conflict = "was lib_mu_mount_2 (archive/2026-10-13-input-real-devices design.md, a second mount helper): XbSymbolDatabase matches XUnmountMU, ret 8 = 2 args"
 
 [[symbol]]
 addr = 0x0036821D
@@ -1965,6 +3433,13 @@ name = "cam_aspect_4_3_const"
 kind = "global"
 note = "4/3 constant read by sub_00293B30 and sub_0035E600; not the game projection"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x003E7BD0
+name = "gfx_sine_table"
+kind = "global"
+note = "4096-entry sine table used by the matrix rotations"
+source = "openspec/changes/archive/2026-11-03-placements-spike/design.md"
 
 [[symbol]]
 addr = 0x003F15C0
@@ -2211,6 +3686,13 @@ note = "SELECT A STAGE cursor (0 = ST1-1&2 SWEEPER)"
 source = "analysis/research/blinx2-menu-flow.md; src/pad_input.c"
 
 [[symbol]]
+addr = 0x0065B1B4
+name = "cam_floor_height"
+kind = "global"
+note = "Per-view float: camera target minimum height from the floor probe (0x299F0), read by camera functions"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md;the tracker item"
+
+[[symbol]]
 addr = 0x0067EF6C
 name = "gfx_draw_alt_path_flag"
 kind = "global"
@@ -2449,6 +3931,13 @@ note = "set to 1 by sub_0005E3C0 to stop the loading thread"
 source = "analysis/research/hot-threads-macos.md"
 
 [[symbol]]
+addr = 0x00ADCA48
+name = "stage_extra_crates_flag"
+kind = "global"
+note = "1 for VS, 2P co-op and easy missions: keeps the extra crates at the end of the item setup"
+source = "openspec/changes/archive/2026-12-03-stage-edit-2p-items/design.md; docs/mods/stage_edit.md"
+
+[[symbol]]
 addr = 0x00ADCA58
 name = "stage_checkpoint_src"
 kind = "global"
@@ -2628,6 +4117,13 @@ note = "16 aggro slots (to +0x58)"
 source = "entity-system-spike design.md part B (spike/entity 9770730), the tracker item"
 
 [[symbol]]
+addr = 0x00AF0EE0
+name = "cam_view_count"
+kind = "global"
+note = "Number of views: 1 for one player, player count in split screen; set by stage_area_setup"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
 addr = 0x00AF0EF4
 name = "evt_world_stop"
 kind = "global"
@@ -2734,11 +4230,39 @@ note = "state of the sign-and-talk zone machine sub_000F7C50"
 source = "archive/2026-10-07-recomp-test-flag-join proposal.md; notes.md"
 
 [[symbol]]
+addr = 0x00B8CBB4
+name = "gfx_effect_particle_free_list"
+kind = "global"
+note = "Free list of effect particle records"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x00B90B88
+name = "stage_collide_sphere_hit"
+kind = "global"
+note = "Hit flag of the last sphere push-out"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x00B9D310
 name = "ent_player_ptr"
 kind = "global"
 note = "pointer to the player object"
 source = "archive/2026-10-07-stage1-water-spike spike.md"
+
+[[symbol]]
+addr = 0x00C21EA8
+name = "stage_collision_tris"
+kind = "global"
+note = "Baked stage collision triangles, 0x48 bytes each"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
+addr = 0x00CAE8A8
+name = "stage_collision_octree"
+kind = "global"
+note = "Root of the collision octree"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
 addr = 0x00CD2440
@@ -2912,6 +4436,13 @@ note = "hub drill flag; while set the loader picks mgtu_ts files"
 source = "src/pad_input.c; archive/2026-10-17-rt-stale-alias tasks.md"
 
 [[symbol]]
+addr = 0x00EC5000
+name = "stage_collide_query_stamp"
+kind = "global"
+note = "Query stamp so each triangle is tested once per collision query"
+source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+
+[[symbol]]
 addr = 0x00EC5050
 name = "stage_handle_list"
 kind = "global"
@@ -2924,6 +4455,13 @@ name = "stage_handle_count"
 kind = "global"
 note = "count of the handle list 0xEC5050"
 source = "free-camera spike.md 9.2"
+
+[[symbol]]
+addr = 0x00F2A6FC
+name = "gfx_effect_view_copy"
+kind = "global"
+note = "Eye and view angles copied for particle facing (0xF2A6FC..0xF2A71C)"
+source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
 
 [[symbol]]
 addr = 0x00F2A834

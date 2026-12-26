@@ -33,6 +33,7 @@
 #if defined(RECOMP_ENV_HAVE_ENHANCE_KEYS) && defined(__has_include)
 #  if __has_include("mod.h")
 #    include "mod.h"
+#    include "mod_lockstep.h"
 #    if XBOX_MOD_API_VERSION >= 8
 #      define COLLISION_MOD 1
 #    endif
@@ -518,7 +519,8 @@ static int init(const struct xbox_mod_api *api)
     return 0;
 }
 
-static const struct xbox_mod s_mod = { "collision", init, NULL, &k_desc, XBOX_MOD_NEED_HOOK };
+static const struct xbox_mod s_mod = { "collision", init, NULL, &k_desc,
+                                        XBOX_MOD_NEED_HOOK, NULL, CAT_MOD_LOCKSTEP_SAFE };
 
 const void *collision_mod(void)
 {

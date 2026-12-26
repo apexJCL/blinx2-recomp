@@ -20,6 +20,7 @@
 #if defined(RECOMP_ENV_HAVE_ENHANCE_KEYS) && defined(__has_include)
 #  if __has_include("mod.h")
 #    include "mod.h"
+#    include "mod_lockstep.h"
 #    if XBOX_MOD_API_VERSION >= 4
 #      define GLOW_MOD 1
 #    endif
@@ -113,7 +114,8 @@ static int init(const struct xbox_mod_api *api)
 }
 
 /* needs: the wrapper writes the guest's weight word for the call. */
-static const struct xbox_mod s_mod = { "glow", init, NULL, &k_desc, XBOX_MOD_NEED_POKE, NULL };
+static const struct xbox_mod s_mod = { "glow", init, NULL, &k_desc, XBOX_MOD_NEED_POKE, NULL,
+                                        CAT_MOD_LOCKSTEP_SAFE };
 
 const void *glow_mod(void)
 {

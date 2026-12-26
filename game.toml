@@ -113,17 +113,17 @@ title = "BLiNX2"
 # tag (or commit) when it finds none; with both, the commit locks the tag (a
 # tag that names another commit, moved or re-pushed, is refused).
 # `blinx2 pins refresh` prints the newest release.
-tag = "v0.29.0"
-commit = "c6e9b27084e7507a32a9487ebc7c92e4e0670f69"
+tag = "v0.30.0"
+commit = "f642299ed80b74a126ee0791c1ff9262113ba310"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
 # `blinx2 setup` clones it into external/xboxrecomp at this commit. The
 # release tag pins it too, and the commit locks it as in [cli].
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.18.0"
+tag = "blinx2-v0.18.1"
 branch = "blinx2/portability"
-commit = "7fe42b1da4daeea3fd0804def4da139795d7191b"
+commit = "3ec35d77a87fbeda95e15315c2a0c99efc274849"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -143,6 +143,25 @@ ghidra = true
 # Names and notes for gen (openspec change gen-names; the CLI's
 # docs/symbols.md). Needs a CLI with [pipeline] symbols.
 symbols = "config/symbols.toml"
+# XDK library names XbSymbolDatabase finds in the XBE (the CLI's
+# docs/xbsdb.md): written by `./blinx2 xbsdb`, read below every hand name
+# above, which wins at any address both name.
+imported_symbols = "config/symbols.xbsdb.toml"
+# XDK library names from the XDK's own .lib files, matched exactly (the
+# CLI's docs/xdklib.md): written by `./blinx2 xdklib` with the libraries
+# from XBR_XDK_LIBS, never a committed path; read below the hand names and
+# above XbSymbolDatabase's.
+xdk_symbols = "config/symbols.xdk.toml"
+# Names for code nothing above names, worked out from the analysis and
+# the other BLiNX game (the CLI's docs/derive.md): written by
+# `./blinx2 derive --peer ../blinx`, read below every names file above. Each row
+# has a tier (exact, likely, guess; a guess name ends in _guess).
+derived_symbols = "config/symbols.derived.toml"
+# The same map as port names (the CLI's docs/names.md): hand
+# code may then write XBR_FN(name), XBR_VA(name), [mods] hook_functions
+# "name:..." entries and seeds by name for any name the map holds, while
+# every table underneath stays keyed by address.
+names = "config/symbols.toml"
 # This game's guest threading is settled, so analyze prints only the
 # one-line CRI ADX finding, not the porter's notice (CLI v0.22.0+).
 adx_notice = false
@@ -193,9 +212,11 @@ extra_sections = ["D3D", "D3DX", "XGRPH", "DSOUND", "PSFD_I", "PSFD_B", "PSFD_P"
 # 281 callers) gets a pre that acts only on its call from the split-screen
 # dome build (return 0xE5A4B in sub_000E58D0) and only scales that call's
 # x and z arguments on the stack (D3a). It never skips and returns no float.
+# gfx_lod_select (sub_0019A2C0) gets a post that may raise the level it
+# returns in eax when the split-screen cap held it (D6); no skip, no float.
 [mods]
-hook_functions = ["0x00042190", "0x000177F0", "0x000178C0", "0x00018030", "0x00018250", "0x00017330", "0x00047A00", "0x00048600", "0x0004E700", "0x0008BFD0", "0x00163160", "0x001636C0", "0x00165630", "0x001A0260", "0x00176150", "0x002D675C", "0x0003B2D0", "0x0003FF50"]
-no_st0 = ["0x0004E700", "0x0008BFD0", "0x001A0260", "0x00176150", "0x0003B2D0", "0x0003FF50"]
+hook_functions = ["0x00042190", "0x000177F0", "0x000178C0", "0x00018030", "0x00018250", "0x00017330", "0x00047A00", "0x00048600", "0x0004E700", "0x0008BFD0", "0x00163160", "0x001636C0", "0x00165630", "0x001A0260", "0x00176150", "0x002D675C", "0x0003B2D0", "0x0003FF50", "0x0019A2C0"]
+no_st0 = ["0x0004E700", "0x0008BFD0", "0x001A0260", "0x00176150", "0x0003B2D0", "0x0003FF50", "0x0019A2C0"]
 st0 = ["0x002D675C"]
 
 [build]

@@ -104,6 +104,72 @@ the PC (`BENCH_BUILD_HOST=bench host-win`), logged in `notes/benches.md`.
     28.7 -> 28.2 flips/s (-1.7%), 4508 -> 5292 (+17%).
   The 30 fps cap holds everywhere. Native Windows: next Windows boot.
 
+## 6. The split-screen level cap (D6, issue #14 follow-up)
+
+- [x] 6.1 `lod_split_cap`, `lod_level`, `lod_lifted_cap`, `lod_radius_slot`
+  (`src/lod_table.c`), the `gfx_lod_select` post hook `level_post` with its
+  self-check, the hook slot `0x0019A2C0` (game.toml, `no_st0`), tests
+  (the game's cap and lookup, the lifted cap, the radius slot, the frame
+  lines in the generated body). Branch `fix/issue14-lod`.
+- [x] 6.2 Metal, 2P 1-1 rot8, 2x 16:9, deterministic
+  (`runs/issue14-lod/p2-auto` before, `p2-fix` after, `p1-auto` single
+  player): at host frame 03120 only the cats change (1073 px); they show
+  whiskers and the finer hands and feet. Log: `split level cap 3 lifted to
+  5 (restore 1)`, no self-check failure. A probe (removed) logged scene 10,
+  team mode 0, `P11` 2.08 in split and single player.
+- [x] 6.3 State hash A/B on one build, the lift off (a worktree-only variant)
+  vs on, plus `lod_split=off` (`runs/issue14-lod/hd-*`, dumps at polls
+  766, 900, 2500): the game-globals page 0xAE0000 and `cam_far` identical
+  in all three; the lift adds the level bytes (3 to 4, entity stride
+  0x30C, and `0xCD26F4`), the cats' pose and bone data (0xCEF198,
+  0xCF4D78, 0xD8C4A0-0xD97xxx), a draw-list count (0xE815BC) and render
+  state. Host frames every 300 flips: identical to 2400, then differences
+  only inside the cats' boxes (positions and HUD match).
+- [x] 6.4 Gates: Mac build; `uv run pytest scripts` (460 pass) and ruff;
+  Metal stock goldens pass (attract, stage1, story;
+  `runs/issue14-lod/metal-golden.log`). D3D11 goldens (PC) and the Proton
+  or Deck leg not run here: left to the merge round.
+- [x] 6.5 Review follow-up (rebased on cat main 3e35ef3a, gen regenerated
+  with the local CLI against toolkit b4d1150b):
+  - the cap comes from the game's own view count `[0x4B2728]`;
+  - the gen test also pins the `0x0019A2C0` hook slot;
+  - outside the draw, the node matrices feed effects (`[0xADBBE8]` emitter
+    records, `+0x48`, read by `sub_000521D0` and `sub_00061D60`;
+    `sub_001759D0` spawns at nodes 61 and 84) and the player record's hand
+    point `+0x1B0..+0x1B8` and axis `+0x1BC..+0x1C4` (node 58), which aim
+    shots (`ent_player_gun_fire`) and the vacuum's grab query
+    (`sub_0001B050`): a gameplay effect, accepted as such (design D6). The
+    0xD28C08 ring is the afterimages, render only;
+  - first replay (270 s, `runs/issue14-lod/fight-*`) drove port 0 only and
+    peeked slot 2 instead of player 1 (0xCD3070, 0xC30 apart), so it
+    covered player 0 alone: same positions at 8306 polls, same item pool and
+    enemy list;
+  - second replay (Metal, deterministic, both pads scripted with stick,
+    X, B, A and the trigger, `runs/issue14-lod/both-*`, 2651 common polls):
+    both players' positions identical at every poll; the item pool page
+    0xB20000 (changing at nearly every poll) identical at every poll;
+    player records differ only at `+0x2B4` and the hand point and axis
+    (up to 1.97 units and 24.4 degrees for player 0, 0.66 units and 6.6
+    degrees for player 1 at poll 2400); new render-side differences in an
+    effect pool near player 1 (0xEC66xx) and draw matrices (0xB64xxx).
+    Neither replay shows a shot or a grab that differs, but neither proves
+    one was made, so the effect is bounded, not ruled out;
+  - the game-globals page differs at single polls only in the host-timer
+    words `0xAE71A4`, `0xAE7250` and `0xDE1410` (`sys_frame_update`'s
+    performance-counter frame time, not read back as a value);
+  - scale: a cat is about 13 units tall (node translations at poll 2400).
+- [x] 6.6 Gates after the rebase: `uv run pytest scripts` and ruff; Mac
+  build; Metal goldens pass (`runs/issue14-lod/metal-golden2.log`); D3D11
+  native goldens on the PC (exe 568af838): attract and story pass, stage1
+  failed once with a darker whole frame while the PC also ran a BLiNX 1
+  build, then passed on a rerun with the same exe
+  (`runs/issue14-lod/pc-golden.log`, `pc-golden-stage1b.log`).
+  2P speed at 2x 16:9, rot8 script, lift off vs on, 100 s runs (fps.mode
+  lock30, so these show no drop rather than headroom): Metal 29.97/29.89
+  vs 29.97/29.99 gameplay flips/s, 4949-5172 vs 5380 draw batches a flip;
+  D3D11 native 33.5/33.1 vs 33.5/33.5 flips/s, 5046-5069 vs 5270 batches
+  (+4 to 9 %). Under the 25 % rule on both backends.
+
 ## Earlier (tip a3a9fb00, before the dome)
 
 ## 2. Gates

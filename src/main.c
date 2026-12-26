@@ -254,6 +254,35 @@ static void host_symbol_for(void *pc, char *out, size_t n)
     snprintf(out, n, "<unknown>");
 }
 
+/* The guest function a return address lies in, named: the nearest function
+ * start at or below it that the dispatch table knows (at most 64 KB back),
+ * as "name+0xoff" in guest bytes. gen calls each named function by its
+ * symbol-map name (config/symbols.toml), so the name reads as the map has
+ * it; an unnamed one reads sub_XXXXXXXX. Only plain reads of the dispatch
+ * table: safe in the crash handler. Empty when nothing is found. */
+typedef void (*crash_func_t)(void);
+extern crash_func_t recomp_lookup(uint32_t xbox_va);
+
+static void guest_func_for(uint32_t va, char *out, size_t n)
+{
+    uint32_t k;
+
+    out[0] = 0;
+    for (k = 0; k < 0x10000u && k <= va; k++) {
+        crash_func_t f = recomp_lookup(va - k);
+        if (f) {
+            char sym[300];
+            char *plus;
+            host_symbol_for((void *)f, sym, sizeof(sym));
+            plus = strstr(sym, "+0x");
+            if (plus)
+                *plus = 0;
+            snprintf(out, n, "  %s+0x%X", sym, (unsigned)k);
+            return;
+        }
+    }
+}
+
 /* Name the guest function a fault happened in, and recover the call chain.
  *
  * Recompiled code faults as ordinary native code, so the fault carries a host
@@ -295,7 +324,9 @@ static void print_guest_context(void *pc)
         for (i = 0; stack_ok && i < 256 && shown < 24; i++) {
             uint32_t v = sp[i];
             if (v > g_xbox_code_lo && v < g_xbox_code_hi) {
-                crash_printf("    [esp+%-4d] 0x%08X\n", i * 4, v);
+                char fn[320];
+                guest_func_for(v, fn, sizeof(fn));
+                crash_printf("    [esp+%-4d] 0x%08X%s\n", i * 4, v, fn);
                 shown++;
             }
         }

@@ -222,7 +222,7 @@ def test_reads_only():
     text = _read("src", "speed_mod.c")
     assert "->hook(" not in text and "poke" not in text
     assert not re.search(r"XBOX_MOD_MEM(32|F)\([^)]*\)\s*=[^=]", text)
-    assert '{ "speed", init, NULL, &k_desc, 0 }' in text
+    assert '{ "speed", init, NULL, &k_desc, 0' in text
 
 
 def test_env_and_registration():

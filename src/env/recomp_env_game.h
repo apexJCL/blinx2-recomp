@@ -170,12 +170,27 @@
 #else
 #define CAT_ENV_PAD_DEFAULTS(D)
 #endif
+/* Each netplay player keeps their own render.scale: the detail
+ * table, the one reader of the scale that reaches guest state, follows
+ * enhance_net_sim_scale (src/lod_scale.c). */
+/* And each player's own aspect and HUD keys (B): the Hor+ side
+ * planes, the detail restore and the far sea fan follow the session's
+ * aspect (lod_guest_aspect), and the HUD layer's sprite queues are left
+ * out of the state hash when the two HUD layers can differ (src/hud_mod.c). */
+#if defined(RECOMP_ENV_HAVE_NET_OWN_SCALE_ROW) && defined(RECOMP_ENV_HAVE_NET_OWN_ASPECT_ROW)
+#define CAT_ENV_NET_DEFAULTS(D) D(NET_OWN_SCALE, "1") D(NET_OWN_ASPECT, "1")
+#elif defined(RECOMP_ENV_HAVE_NET_OWN_SCALE_ROW)
+#define CAT_ENV_NET_DEFAULTS(D) D(NET_OWN_SCALE, "1")
+#else
+#define CAT_ENV_NET_DEFAULTS(D)
+#endif
 #ifdef RECOMP_ENV_HAVE_RUMBLE_ROW
 #define RECOMP_ENV_GAME_DEFAULTS(D) \
     D(DISPATCH_GATE, "1") \
     D(FLIP_PACING,   "1") \
     D(CPUID_NO_SIMD, "1") \
-    CAT_ENV_PAD_DEFAULTS(D)
+    CAT_ENV_PAD_DEFAULTS(D) \
+    CAT_ENV_NET_DEFAULTS(D)
 #else
 #define RECOMP_ENV_GAME_DEFAULTS(D)
 #endif

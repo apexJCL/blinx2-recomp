@@ -33,6 +33,10 @@
  *    (D3a). Both act on call arguments and return values only: cam_far,
  *    cam_far_cull, sub_0003B750 (whose culls feed the off-screen counter)
  *    and sub_0003B5C0 are not touched, so game logic sees the game's culls.
+ *  - Split-screen level cap: gfx_lod_select also caps the level at 3 (4 in
+ *    versus) in split screen, so the cats never reached their top models
+ *    (whiskers, finer hands and feet, shadow; issue #14). lod_far's post
+ *    hook on it lifts the cap by the same restore fraction (D6).
  *  - Side planes: the main view's are the sub_0003B180 wrapper's
  *    (recomp_manual.c, from lod_side_scale). The split views' are widened in
  *    the same hook, for drawing only (D4).
@@ -42,10 +46,15 @@
 #include <string.h>
 #include "lod_scale.h"
 #include "lod_table.h"
+#include "nv2a_backend_common.h"    /* nv2a_host_opts, nv2a_host_render_scale */
 
 #if defined(RECOMP_ENV_HAVE_ENHANCE_KEYS) && defined(__has_include)
+#  if __has_include("enhance_net.h")
+#    include "enhance_net.h"     /* enhance_net_sim_scale, _sim_aspect */
+#  endif
 #  if __has_include("mod.h")
 #    include "mod.h"
+#    include "mod_lockstep.h"
 #    if XBOX_MOD_API_VERSION >= 3
 #      define LOD_MOD 1
 #    endif
@@ -62,10 +71,21 @@ void lod_note_cull_arg(float arg)
     s_cull_arg = arg;
 }
 
+void lod_guest_aspect(unsigned *w, unsigned *h)
+{
+#ifdef ENHANCE_NET_OWN_ASPECT
+    enhance_net_sim_aspect(w, h);
+#else
+    const struct nv2a_host_opts *o = nv2a_host_opts();
+
+    *w = o ? o->aspect_w : 0;
+    *h = o ? o->aspect_h : 0;
+#endif
+}
+
 #ifdef LOD_MOD
 
 #include "enhance_menu.h"
-#include "nv2a_backend_common.h"    /* nv2a_host_opts, nv2a_host_render_scale */
 #include "recomp_env.h"
 #if XBOX_MOD_API_VERSION >= 16
 #  include "recomp_hook_mod.h"
@@ -133,6 +153,8 @@ static int s_dome_on;               /* the dome slot hooked: the lift may run */
 static unsigned s_dome_now;         /* views whose dome drew this frame (bits) */
 static unsigned s_dome_last;        /* ... and in the last frame */
 static unsigned s_dome_said;        /* the last mask logged */
+static int s_cap_said;              /* the level-cap line was logged */
+static int s_cap_odd;               /* a frame check failed: no more lifts */
 #endif
 
 /* Thresholds 1..4 into the table when they differ from the last write
@@ -185,13 +207,15 @@ static void put_stock(void)
  * and scene, and the split views' side-plane widening. Logs a change. */
 static double split_inputs(unsigned scale, double *factor)
 {
-    const struct nv2a_host_opts *o = nv2a_host_opts();
-    unsigned aw = o ? o->aspect_w : 0, ah = o ? o->aspect_h : 0;
+    unsigned aw, ah;
     int32_t views = lod_views(XBOX_MOD_MEM32(s_api, LOD_ONE_VIEW_VA),
                               XBOX_MOD_MEM32(s_api, LOD_ONE_VIEW2_VA),
                               (int32_t)XBOX_MOD_MEM32(s_api, LOD_PLAYERS_VA));
-    double restore = lod_split_restore(scale, aw, ah, s_force);
+    double restore;
     float side;
+
+    lod_guest_aspect(&aw, &ah);
+    restore = lod_split_restore(scale, aw, ah, s_force);
 
     *factor = lod_split_factor(views, XBOX_MOD_MEM32(s_api, LOD_SCENE_VA),
                                XBOX_MOD_MEMF(s_api, LOD_SPLIT_K2_VA),
@@ -233,7 +257,17 @@ static void bundle_frame(void *user)
      * event: one load a frame. It is the scale asked for; the CPU backend,
      * or D3D11 clamping a large window, may draw at less, and then the mod
      * keeps detail further out than the screen needs (design D2). */
+    /* The thresholds, the split restore and the lifted cap reach game state
+     * (the stored levels, the skeleton build, the hand point that aims
+     * shots: detail-bundle D5, D6), so in an online session they follow the
+     * session's scale, the same on both peers, and each player draws at
+     * their own render.scale. Outside a session it is
+     * render.scale. */
+#ifdef ENHANCE_NET_SIM_SCALE
+    scale = enhance_net_sim_scale();
+#else
     scale = nv2a_host_render_scale();
+#endif
 #ifdef LOD_FAR_MOD
     if (s_far_on) {
         int doing;
@@ -329,7 +363,8 @@ static void shutdown_mod(void)
     put_stock();
 }
 
-static const struct xbox_mod s_mod = { "lod", init, shutdown_mod, &k_desc };
+static const struct xbox_mod s_mod = { "lod", init, shutdown_mod, &k_desc, 0, NULL,
+                                       CAT_MOD_LOCKSTEP_SAFE };
 
 const void *lod_mod(void)
 {
@@ -429,6 +464,63 @@ static void dome_pre(struct xbox_mod_call *c, void *user)
     }
 }
 
+/* The split-screen level cap (D6): gfx_lod_select caps the level at 3 (4
+ * in versus) in scene 10 with two to four views, after the table, so the
+ * thresholds alone never reach levels 4 and 5. With the bundle on, the
+ * post hook looks the level up again from the radius the game measured
+ * (still in its frame, below the return address) and the table as it is
+ * now, under the lifted cap, and returns that when it is higher. It first
+ * redoes the game's own lookup under the game's cap and stops lifting for
+ * the run on a mismatch; that only catches a slot holding less than the
+ * cap's threshold, so the real guard on the frame layout is the gen test
+ * (scripts/test_lod_scale.py) that pins the function's frame lines. Only
+ * levels the cap held (3 or 4) are raised, so level 0, the one the
+ * off-screen counter tests, is the game's. The level goes on into the
+ * entity's +0x2B4 as before (the highest of the frame's calls). */
+static void level_post(struct xbox_mod_call *c, void *user)
+{
+    const struct xbox_mod_api *a = s_api;
+    double restore = s_far_restore;
+    int32_t table[LOD_TABLE_N][2];
+    int cap, lifted, game, want, i;
+    float r;
+
+    (void)user;
+    if (!(restore > 0.0) || s_cap_odd)
+        return;
+    /* The count gfx_lod_select itself reads, not the frame's: other passes
+     * set it to 1 for their own draws, and then the game applied no cap. */
+    cap = lod_split_cap((int32_t)XBOX_MOD_MEM32(a, LOD_VIEWS_VA),
+                        XBOX_MOD_MEM32(a, LOD_SCENE_VA),
+                        XBOX_MOD_MEM32(a, LOD_TEAM_VA),
+                        (int32_t)XBOX_MOD_MEM32(a, LOD_CAP_SEL_VA));
+    if ((int32_t)c->eax != cap)
+        return;     /* below the cap, or no cap: the game's level stands */
+    lifted = lod_lifted_cap(cap, restore);
+    if (lifted <= cap)
+        return;
+    r = XBOX_MOD_MEMF(a, lod_radius_slot(c->esp));
+    for (i = 0; i < LOD_TABLE_N; i++) {
+        table[i][0] = (int32_t)XBOX_MOD_MEM32(a, LOD_TABLE_VA + 8u * (uint32_t)i);
+        table[i][1] = (int32_t)XBOX_MOD_MEM32(a, LOD_TABLE_VA + 8u * (uint32_t)i + 4u);
+    }
+    game = lod_level(table, r, cap);
+    if (game != (int32_t)c->eax) {
+        s_cap_odd = 1;
+        a->log(&s_mod, "split level cap: radius %g gives level %d, the game said %d;"
+               " cap left as the game has it", (double)r, game, (int)c->eax);
+        return;
+    }
+    want = lod_level(table, r, lifted);
+    if (want <= cap)
+        return;
+    c->eax = (uint32_t)want;
+    if (!s_cap_said) {
+        s_cap_said = 1;
+        a->log(&s_mod, "split level cap %d lifted to %d (restore %g)", cap, lifted, restore);
+    }
+}
+
 static int far_init(const struct xbox_mod_api *api)
 {
     if (api->size < offsetof(struct xbox_mod_api, hud_table))
@@ -447,6 +539,10 @@ static int far_init(const struct xbox_mod_api *api)
     if (!s_dome_on)
         api->log(&s_far_mod, "no hook on 0x%X: split-screen draw distance stays stock",
                  LOD_SCALE_VA);
+    /* Without this slot split screen keeps the game's level cap (D6). */
+    if (!api->hook(LOD_SELECT_VA, NULL, level_post, 0, NULL))
+        api->log(&s_far_mod, "no hook on 0x%X: split-screen detail stays capped",
+                 LOD_SELECT_VA);
     api->active(&s_far_mod, 0);
     s_far_listed = 0;
     s_far_on = 1;
@@ -454,7 +550,7 @@ static int far_init(const struct xbox_mod_api *api)
 }
 
 static const struct xbox_mod s_far_mod = { "lod_far", far_init, shutdown_mod, NULL, 0, NULL,
-                                           XBOX_MOD_HIDDEN };
+                                           XBOX_MOD_HIDDEN | CAT_MOD_LOCKSTEP_SAFE };
 
 const void *lod_far_mod(void)
 {

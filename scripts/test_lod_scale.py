@@ -147,6 +147,28 @@ int main(void)
             for (i = 0; i < 12; i++)
                 scanf("%f", &pl[i]);
             printf("%d\n", lod_cull_test(p, r, nz, fl, pl));
+        } else if (!strcmp(cmd, "k")) {
+            int v, sel;
+            unsigned scene, team;
+            scanf("%d %u %u %d", &v, &scene, &team, &sel);
+            printf("%d\n", lod_split_cap(v, scene, team, sel));
+        } else if (!strcmp(cmd, "L")) {
+            int32_t w[LOD_TABLE_N][2];
+            float rad;
+            int cap, i;
+            for (i = 0; i < LOD_TABLE_N; i++)
+                scanf("%d %d", &w[i][0], &w[i][1]);
+            scanf("%f %d", &rad, &cap);
+            printf("%d\n", lod_level(w, rad, cap));
+        } else if (!strcmp(cmd, "u")) {
+            int cap;
+            double r;
+            scanf("%d %lf", &cap, &r);
+            printf("%d\n", lod_lifted_cap(cap, r));
+        } else if (!strcmp(cmd, "e")) {
+            unsigned e;
+            scanf("%x", &e);
+            printf("%x\n", lod_radius_slot(e));
         } else if (!strcmp(cmd, "s")) {
             int32_t w[LOD_TABLE_N][2];
             int i;
@@ -378,7 +400,8 @@ def test_descriptor_declares_each_setting():
         assert m, f"{name}: no descriptor row with env {env}"
         assert kind in m.group(0), f"{name}: not {kind}"
     assert "XBOX_SET_ENABLE" in re.search(r'\{ "enable".*?\}', text, re.S).group(0)
-    assert '{ "lod", init, shutdown_mod, &k_desc }' in text
+    # The flags field (CAT_MOD_LOCKSTEP_SAFE, coop-p1-lockstep) follows.
+    assert '{ "lod", init, shutdown_mod, &k_desc' in text
 
 
 # ---- the detail bundle's split-screen parts ------------------------------------
@@ -526,6 +549,74 @@ def test_cull_test_matches_the_game():
     assert _one(f"c 0 0 2000 30 1.0 -1 {pl}") == "1"
 
 
+def test_split_cap_is_the_games():
+    k = lambda v, sc, team=0, sel=0: int(_one(f"k {v} {sc} {team} {sel}"))  # noqa: E731
+    # Scene 10 with two to four views: 3 in co-op (issue #14's case).
+    assert k(2, 10) == 3
+    assert k(3, 10) == 3
+    assert k(4, 0x8A) == 3  # scene & 0x7F
+    # Versus lifts it to 4, but for [0xEB3BF4] 6 or 7.
+    assert k(2, 10, 3, 0) == 4
+    assert k(2, 10, 3, 5) == 4
+    assert k(2, 10, 3, 6) == 3
+    assert k(2, 10, 3, 7) == 3
+    assert k(2, 10, 3, 8) == 4
+    # One view, five, or another scene: no cap.
+    assert k(1, 10) == 5
+    assert k(5, 10) == 5
+    assert k(2, 11) == 5
+    assert k(0, 0) == 5
+
+
+def _lv(radius, cap, table=STOCK):
+    flat = " ".join(f"{a} {b}" for a, b in table)
+    return int(_one(f"L {flat} {radius} {cap}"))
+
+
+def test_level_is_the_games_lookup():
+    # The first threshold above the radius gives the level; equal goes on.
+    assert _lv(0, 5) == 0
+    assert _lv(7.9, 5) == 0
+    assert _lv(8, 5) == 1
+    assert _lv(24, 5) == 2
+    assert _lv(159.9, 5) == 4
+    assert _lv(160, 5) == 5
+    assert _lv(1000, 5) == 5
+    assert _lv("nan", 5) == 5  # unordered matches no threshold
+    # The cap holds the top levels, never the low ones.
+    assert _lv(1000, 3) == 3
+    assert _lv(100, 3) == 3
+    assert _lv(30, 3) == 2
+    assert _lv(1000, 4) == 4
+    # The lod mod's table at 2x with the split factor taken back.
+    split2x = [(8, 0), (7, 1), (14, 2), (24, 3), (48, 4)]
+    assert _lv(30, 3, split2x) == 3
+    assert _lv(30, 5, split2x) == 4
+    assert _lv(48, 5, split2x) == 5
+
+
+def test_lifted_cap():
+    u = lambda cap, r: int(_one(f"u {cap} {r}"))  # noqa: E731
+    assert u(3, 0) == 3
+    assert u(3, 1) == 5
+    assert u(4, 1) == 5
+    assert u(3, 0.5) == 4
+    assert u(3, 0.49) == 3
+    assert u(3, 2) == 5
+    assert u(5, 1) == 5
+    assert u(3, "nan") == 3
+
+
+def test_radius_slot():
+    # Entry esp at the return address: ebp = esp - 4, aligned down to 16,
+    # then the radius 4 bytes below it (+0x2C of the 0x30-byte frame).
+    e = lambda esp: int(_one(f"e {esp:x}"), 16)  # noqa: E731
+    assert e(0xD0FF40) == 0xD0FF30 - 4
+    assert e(0xD0FF44) == 0xD0FF40 - 4
+    assert e(0xD0FF4C) == 0xD0FF40 - 4
+    assert e(0xD0FF50) == 0xD0FF40 - 4
+
+
 def test_bundle_wiring():
     with open(os.path.join(ROOT, "game.toml"), "rb") as f:
         mods = tomllib.load(f)["mods"]
@@ -535,13 +626,20 @@ def test_bundle_wiring():
     # The dome's nj_scale slot: a pre that only scales the call's arguments.
     assert "0x0003FF50" in mods["hook_functions"]
     assert "0x0003FF50" in mods["no_st0"]
+    # gfx_lod_select: a post that raises the capped level in eax (D6).
+    assert "0x0019A2C0" in mods["hook_functions"]
+    assert "0x0019A2C0" in mods["no_st0"]
     main = _read("src", "main.c")
     assert "mods[nm++] = lod_far_mod();" in main
     lod = _read("src", "lod_scale.c")
     assert "XBOX_MOD_HIDDEN" in lod
     assert "LOD_CULL_DRAW_RET" in lod
     # The Hor+ main view and the split views share one side-plane factor.
-    assert "lod_side_scale(o->aspect_w, o->aspect_h)" in _read("src", "recomp_manual.c")
+    # Both read lod_guest_aspect: the session's aspect online (B).
+    assert "s_cull_scale = lod_side_scale(aw, ah);" in _read("src", "recomp_manual.c")
+    assert "lod_guest_aspect(&aw, &ah);" in _read("src", "recomp_manual.c")
+    assert "lod_guest_aspect(&aw, &ah);" in lod
+    assert "side = restore > 0.0 ? lod_side_scale(aw, ah) : 0.0f;" in lod
     assert "lod_note_cull_arg(a);" in _read("src", "recomp_manual.c")
     env = _read("src", "env", "recomp_env_game.h")
     assert re.search(r'X\(LOD_SPLIT,\s*DEBUG,\s*"lod_split"', env)
@@ -567,11 +665,15 @@ def test_bundle_wiring():
     assert "lod_lift_view(XBOX_MOD_MEM32(a, LOD_VIEW_VA), s_dome_last, s_dome_now)" in lod
     assert "0xAE73B8u" in _read("src", "lod_table.h")
     assert "LOD_DOME_RET" in lod
+    # The cap lift checks the game's own lookup before it raises anything.
+    assert "api->hook(LOD_SELECT_VA, NULL, level_post, 0, NULL)" in lod
+    assert "game = lod_level(table, r, cap);" in lod
 
 
 def test_gen_keeps_the_hooked_calls():
     """The two hooks act on one call each, keyed by its return address: a
-    regen that moves either call (or drops a slot) must fail here."""
+    regen that moves either call (or drops a slot) must fail here, as must one
+    that changes the gfx_lod_select frame the level-cap hook reads (D6)."""
     gen = os.path.join(ROOT, "src", "recomp", "gen")
     if not os.path.isdir(gen):
         pytest.skip("no generated code (gitignored; run analyze and recomp)")
@@ -582,6 +684,22 @@ def test_gen_keeps_the_hooked_calls():
                 text += f.read()
     assert "PUSH32(esp, 0x0003B711u); RECOMP_ABI_CALL(0x0003B2D0u" in text
     assert "PUSH32(esp, 0x000E5A4Bu); RECOMP_ABI_CALL(0x0003FF50u" in text
+    with open(os.path.join(gen, "recomp_hook_slots.c"), encoding="utf-8") as f:
+        slots = f.read()
+    for va in ("0x0003B2D0u", "0x0003FF50u", "0x0019A2C0u"):
+        assert va in slots, va
+    # The radius slot (lod_radius_slot) is this frame: push ebp, align to
+    # 16, 0x28 of locals, esi and edi, and the radius at esp + 0x2C.
+    i = text.index("void sub_0019A2C0_gen(void)")  # the hooked body (slot wraps it)
+    body = text[i : text.index("\n}\n", i)]
+    for line in (
+        "esp = esp & 0xFFFFFFF0u;",
+        "esp = esp - 0x28;",
+        "MEM32(esp + 0x2C) = 0x41200000;",
+        "fp_top() = RECOMP_FP_PC(fp_top() * MEMF(0x3DF020));",
+        "RECOMP_FCMP(fp_top(), MEMF(esp + 0x2C))",
+    ):
+        assert line in body, line
 
 
 def test_golden_knows_the_stock_value():
