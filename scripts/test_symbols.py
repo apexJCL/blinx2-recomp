@@ -54,6 +54,7 @@ PREFIXES = {
     "menu",  # menus and shop
     "evt",  # events and cutscenes
     "tc",  # time control
+    "cri",  # CRI middleware (game.toml [[pipeline.middleware]]), any subsystem
 }
 KEYS = {
     "addr",
@@ -69,6 +70,12 @@ KEYS = {
     "tier",
 }
 NAME = re.compile(r"^[a-z][a-z0-9]*_[a-z0-9_]+$")
+# Our name for a function in the CRI middleware: cri_ and any spelling
+# (cri_snd_adx_vsync_server). CRI's own names there (ADXT_Create,
+# mwSfdStop) keep CRI's spelling, the prefixes game.toml's own lists
+# (openspec change game-names, design D3a).
+MIDDLEWARE_NAME = re.compile(r"^cri_[A-Za-z0-9_]+$")
+OWN_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 # The lines the hand-written parser in ImportSymbolMap.java accepts.
 LINE = re.compile(r'^(\[\[symbol\]\]|[a-z_]+ = (0x[0-9A-F]+|[0-9]+|true|false|"([^"\\]|\\.)*"))$')
 # The XBE's mapped range (.text to the last section).
@@ -147,11 +154,15 @@ def test_fields(entries):
 
 
 def test_names(entries):
+    rows = middleware_rows()
     seen = set()
     for e in entries:
         name = e["name"]
-        assert NAME.match(name), "bad name %r" % name
-        assert name.split("_", 1)[0] in PREFIXES, "unknown prefix in %r" % name
+        if in_middleware(e, rows) and is_own(name, rows):
+            assert OWN_NAME.match(name), "bad name %r" % name
+        else:
+            assert NAME.match(name) or MIDDLEWARE_NAME.match(name), "bad name %r" % name
+            assert name.split("_", 1)[0] in PREFIXES, "unknown prefix in %r" % name
         assert name not in seen, "duplicate name %r" % name
         seen.add(name)
 
@@ -171,6 +182,70 @@ def test_tiers(gen_entries):
                 tier,
                 tier,
             )
+
+
+def middleware_rows():
+    """game.toml's [[pipeline.middleware]] tables."""
+    with open(os.path.join(ROOT, "game.toml"), "rb") as f:
+        return tomllib.load(f)["pipeline"].get("middleware", [])
+
+
+def middleware_ranges():
+    """[(start, end, prefix)] of game.toml's [[pipeline.middleware]]."""
+    return [(lo, hi, r["prefix"]) for r in middleware_rows() for lo, hi in r.get("ranges", [])]
+
+
+_SECTIONS = []
+
+
+def function_sections():
+    """{start: section} from analyze's functions.json, or {} before analyze
+    (the tables' sections are then not checked, only their ranges)."""
+    if not _SECTIONS:
+        path = os.path.join(ROOT, "analysis", "disasm", "functions.json")
+        got = {}
+        if os.path.exists(path):
+            with open(path) as f:
+                got = {int(e["start"], 16): e.get("section") for e in json.load(f)}
+        _SECTIONS.append(got)
+    return _SECTIONS[0]
+
+
+def in_middleware(e, rows):
+    """The middleware table whose range or section holds function entry e,
+    or None."""
+    if e["kind"] != "function" or "addr" not in e:
+        return None
+    va = e["addr"]
+    section = function_sections().get(va) if any(r.get("sections") for r in rows) else None
+    return next(
+        (
+            r
+            for r in rows
+            if section in r.get("sections", ())
+            or any(lo <= va < hi for lo, hi in r.get("ranges", []))
+        ),
+        None,
+    )
+
+
+def is_own(name, rows):
+    return any(name.startswith(o) for r in rows for o in r.get("own", []))
+
+
+def test_middleware_prefix(entries):
+    # A hand-named function in a middleware range has the library's own
+    # name or carries the prefix, as derive's names and the placeholders
+    # there do.
+    rows = middleware_rows()
+    for e in entries:
+        r = in_middleware(e, rows)
+        if r:
+            ok = e["name"].startswith(r["prefix"] + "_") or is_own(e["name"], [r])
+            assert ok, "%s: in the %s_ range" % (e["name"], r["prefix"])
+            assert not e["name"].startswith(r["prefix"] + "_") or not is_own(
+                e["name"][len(r["prefix"]) + 1 :], [r]
+            ), "%s: CRI's own name takes no prefix" % e["name"]
 
 
 def test_unique_addresses(entries):
@@ -324,12 +399,18 @@ def test_sub_references_only_in_manual(gen_entries):
     # mapped function named sub_ anywhere else would not link once gen calls
     # it by its map name. Move the reference there or call it by address.
     mapped = {e["addr"]: e["name"] for e in gen_functions(gen_entries).values()}
+    # A function in a middleware range is <prefix>_XXXXXXXX in gen when
+    # nothing names it, so it counts as mapped too.
+    ranges = middleware_ranges()
     hits = []
     for p in sources(os.path.join(ROOT, "src")):
         if os.path.samefile(p, MANUAL):
             continue
         for m in SUB.finditer(code(p)):
             va = int(m.group(1), 16)
-            if va in mapped:
-                hits.append("%s: %s (%s)" % (os.path.relpath(p, ROOT), m.group(0), mapped[va]))
+            name = mapped.get(va) or next(
+                ("%s_%08X" % (pre, va) for lo, hi, pre in ranges if lo <= va < hi), None
+            )
+            if name:
+                hits.append("%s: %s (%s)" % (os.path.relpath(p, ROOT), m.group(0), name))
     assert not hits, "sub_ references outside src/recomp_manual.c: %s" % ", ".join(sorted(hits))

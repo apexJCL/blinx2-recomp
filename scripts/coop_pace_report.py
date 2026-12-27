@@ -13,7 +13,10 @@ Reads, per log:
 - the per-poll trace (RECOMP_TRACE=net_pace, "[NETPACE] g N t ... iv ...")
   when present: the interval percentiles are then taken from it exactly,
   from poll --skip on (the boot and the menus are not play), and its
-  "aq Q hw H" fields give the audio queue's high-water mark in play (ms);
+  "aq Q hw H" fields give the audio queue's high-water mark in play (ms),
+  and since coop-audio "ar R tails T starved S drop D tempo X
+  spl N" give the audio's change over play: tails, starved ms and drops a
+  minute, the playback ratio's p95 distance from 1, the stretch's tempo;
 - "[NET] poll N: C checks in step" lines and "[NET] desync:" lines.
 
 Prints a markdown table, or JSON with --json. Exit 0, or 1 when a log
@@ -36,6 +39,7 @@ SUMMARY = re.compile(
 TRACE = re.compile(
     r"^\[NETPACE\] g (\d+) t (\d+) iv (-?[\d.]+) wait ([\d.]+) slack (-?[\d.]+)"
     r" peer (-?[\d.]+) rate (-?\d+) d (\d+)(?: aq (-?\d+)(?: hw (\d+))?)?"
+    r"(?: ar ([\d.]+) tails (\d+) starved (\d+) drop (\d+)(?: tempo ([\d.]+) spl (\d+))?)?"
 )
 CHECKS = re.compile(r"^\[NET\] poll (\d+): (\d+) checks in step")
 DESYNC = re.compile(r"^\[NET\] desync: (.*)")
@@ -53,6 +57,7 @@ def parse(lines, skip=0):
     """A dict of what the log says; 'summary' None when it has none."""
     out = {"summary": None, "trace": None, "checks": 0, "desync": None}
     iv, waits, hw = [], [], []
+    audio, tempo, ratio = [], [], []  # (host ms, tails, starved frames, dropped)
     for line in lines:
         m = SUMMARY.match(line)
         if m:
@@ -93,6 +98,13 @@ def parse(lines, skip=0):
                 waits.append(float(m.group(4)))
                 if m.group(10) is not None:
                     hw.append(int(m.group(10)))
+                if m.group(11) is not None:
+                    ratio.append(float(m.group(11)))
+                    audio.append(
+                        (int(m.group(2)), int(m.group(12)), int(m.group(13)), int(m.group(14)))
+                    )
+                if m.group(15) is not None:
+                    tempo.append(float(m.group(15)))
             continue
         m = CHECKS.match(line)
         if m:
@@ -115,6 +127,18 @@ def parse(lines, skip=0):
             "stall250": sum(1 for w in waits if w > 250),
             "queue_hw_ms": max(hw) // 48 if hw else None,
         }
+        if len(audio) > 1:
+            mins = max((audio[-1][0] - audio[0][0]) / 60000.0, 1e-9)
+            out["trace"]["play"] = {
+                "minutes": mins,
+                "tails": audio[-1][1] - audio[0][1],
+                "starved_ms": (audio[-1][2] - audio[0][2]) / 48.0,
+                "dropped": audio[-1][3] - audio[0][3],
+                "ratio_off_p95": pct([abs(r - 1.0) for r in ratio], 95),
+                "tempo_p5": pct(tempo, 5),
+                "tempo_p50": pct(tempo, 50),
+                "tempo_p95": pct(tempo, 95),
+            }
     return out
 
 
@@ -130,6 +154,7 @@ COLS = [
     ("rate", "{rate}"),
     ("audio under/starved ms/tails/refused/dropped", "{audio}"),
     ("audio queue max ms", "{qmax}"),
+    ("in play: tails/starved ms/dropped a min; ratio off p95; tempo p5-p95", "{play}"),
     ("checks", "{checks}"),
     ("desync", "{desync}"),
 ]
@@ -160,10 +185,28 @@ def row(label, r):
             else "-"
         ),
         "qmax": queue_max(r),
+        "play": play(r),
         "checks": r["checks"],
         "desync": r["desync"] or "no",
     }
     return "| " + " | ".join(fmt.format(**v) for _, fmt in COLS) + " |"
+
+
+def play(r):
+    """The audio counters' change over the traced play, a minute's worth:
+    starvation tails, starved ms and ceiling drops, how far the playback
+    ratio strays (its p95 distance from 1), and the time stretch's tempo."""
+    p = (r["trace"] or {}).get("play")
+    if not p:
+        return "-"
+    m = p["minutes"]
+    out = (
+        f"{p['tails'] / m:.1f}/{p['starved_ms'] / m:.0f}/{p['dropped'] / m:.1f};"
+        f" {100 * p['ratio_off_p95']:.1f}%"
+    )
+    if p["tempo_p50"] is not None:
+        out += f"; {p['tempo_p5']:.2f}-{p['tempo_p95']:.2f}"
+    return out
 
 
 def queue_max(r):

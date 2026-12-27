@@ -2,8 +2,9 @@
 """Tests for scripts/coop_pace_report.py, the netplay pacing table
 (openspec coop-pacing D1): the summary line parses, the per-poll trace
 overrides the summary's intervals from --skip on, a desync line sets the
-exit code, a log with nothing to read exits 2, and the audio queue's
-high-water mark comes from the trace's hw field, else the summary.
+exit code, a log with nothing to read exits 2, the audio queue's
+high-water mark comes from the trace's hw field, else the summary, and
+the trace's audio counters (coop-audio) give the change over play.
 
   uv run pytest scripts/test_coop_pace_report.py
 """
@@ -67,6 +68,26 @@ def test_queue_marks():
     old = coop_pace_report.parse([SUMMARY, trace(1, 33.0, 0.0)])
     assert old["summary"]["dropped"] is None and coop_pace_report.queue_max(old) == "-"
     assert coop_pace_report.queue_max(coop_pace_report.parse([new])) == 190
+
+
+def test_play_audio():
+    def line(g, tails, starved, tempo):
+        return trace(g, 33.0, 0.0).replace(
+            "aq 2300",
+            f"aq 2300 hw 2400 ar 0.9800 tails {tails} starved {starved} drop 1 tempo {tempo:.3f} spl 3",
+        )
+
+    lines = [line(g, 50, 48000, 1.0) for g in range(10)]
+    lines += [
+        line(g, 50 + g // 100, 48000 + 48 * g, 0.7 + (g % 10) * 0.01) for g in range(10, 1830)
+    ]
+    r = coop_pace_report.parse(lines, skip=10)
+    p = r["trace"]["play"]
+    assert abs(p["minutes"] - 1.0) < 0.01 and p["tails"] == 18 and p["dropped"] == 0
+    assert abs(p["starved_ms"] - 1819) < 1 and abs(p["ratio_off_p95"] - 0.02) < 1e-9
+    assert p["tempo_p5"] == 0.7 and p["tempo_p95"] == 0.79
+    assert coop_pace_report.play(r).endswith("/0.0; 2.0%; 0.70-0.79")
+    assert coop_pace_report.play(coop_pace_report.parse([trace(1, 33.0, 0.0)])) == "-"
 
 
 def test_main_exit_codes(capsys):

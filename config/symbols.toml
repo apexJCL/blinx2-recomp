@@ -32,6 +32,10 @@
 # gfx_ game-side rendering, cam_ camera, stage_ stage, area and frame loop,
 # ent_ entities, hud_ HUD and 2D, menu_ menus and shop, evt_ events and
 # cutscenes, tc_ time control. scripts/test_symbols.py holds the list.
+# CRI middleware (ADX, Sofdec; the ranges in game.toml
+# [[pipeline.middleware]]) keeps CRI's own names as they are (ADXT_Create,
+# mwSfdStop, cvFsOpen: game.toml's own list); any other name there takes
+# cri_, whatever it does, and a function nobody names is cri_XXXXXXXX.
 #
 # A name changes only with a new source: a wrong name is worse than sub_.
 # Whoever learns what an address does adds it here in the same branch.
@@ -55,12 +59,60 @@ note = "likely: Starts adx\\%s.adx (sprintf, ADXT_StartFname) after snd_adx_set_
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x00012A70
+name = "snd_adx_channel_stop"
+kind = "function"
+tier = "likely"
+note = "likely: ADXT_Stop on channel esi's handle at 0x4D4DC0, then sets its sound id at 0x5EB588 to -1 (one channel of snd_adx_stop_all); game code outside the CRI range, about ten call sites"
+source = "openspec/changes/game-names batch 2 (code and callers reviewed; was derive's ADXT_Stop_wrap); the tracker item"
+
+[[symbol]]
+addr = 0x00012A90
+name = "snd_adx_stop_all"
+kind = "function"
+tier = "likely"
+note = "likely: ADXT_Stop on the four ADXT handles at 0x4D4DC0, clears the ids at 0x5EB588; callers stage_end, stage_scene_switch"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00012AC0
 name = "snd_adx_set_volume"
 kind = "function"
 tier = "likely"
 note = "likely: Only calls ADXT_SetOutVol; the ADX play helpers call it before a start"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012B50
+name = "snd_aix_create"
+kind = "function"
+tier = "likely"
+note = "likely: mallocs 0x6952C of work once (0xEC49A4), creates a 3-track handle into 0x4D4DD8; caller movie audio 0x15ADF0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012B90
+name = "snd_aix_destroy"
+kind = "function"
+tier = "likely"
+note = "likely: stops and destroys 0x4D4DD8, frees 0xEC49A4"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012BD0
+name = "snd_aix_start_fname"
+kind = "function"
+tier = "likely"
+note = "likely: starts the .aix name on 0x4D4DD8 and sets each of the 3 track volumes (ADXT_SetOutVol); movie .aix path"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012C60
+name = "snd_aix_set_volume"
+kind = "function"
+tier = "likely"
+note = "likely: clamps the level, ADXT_SetOutVol on the 3 tracks of 0x4D4DD8"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00012CB0
@@ -77,6 +129,14 @@ kind = "function"
 tier = "likely"
 note = "likely: Starts adx\\%s.adx after snd_adx_set_volume, like snd_adx_play_b; entity and event callers"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00012D70
+name = "snd_adx_channel_sound_id"
+kind = "function"
+tier = "likely"
+note = "likely: ADXT_GetStat on channel esi; returns its sound id from 0x5EB588 while playing, else -1; caller evt_post_update_1"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x000133E0
@@ -177,6 +237,22 @@ name = "tc_control_is_unlocked"
 kind = "function"
 note = "Unlock test: may the player take this time control in this stage (used by crystal pickup)"
 source = "openspec/changes/archive/2026-11-03-crystal-sets/design.md"
+
+[[symbol]]
+addr = 0x00022110
+name = "menu_save_slots_draw"
+kind = "function"
+tier = "likely"
+note = "likely: '----------------' empty entries + ellipsis text; called by odekake save page 0x26720 (calls save write) and delete page 0x27B40 (sys_save_delete)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00022740
+name = "sys_save_data_write_mu"
+kind = "function"
+tier = "likely"
+note = "likely: same blinx2data.bin read/sign/write sequence as 0x1B7600, plus free-space check 0x1B78D0; reached from sys_main_loop via 0x1E500"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00022DB0
@@ -298,6 +374,22 @@ note = "Dynamic object collision walker entry: range check, then recursive walk 
 source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
+addr = 0x00031CE0
+name = "nj_motion_collide"
+kind = "function"
+tier = "likely"
+note = "likely: frame wrap with _CIfmod then 0x31D70; caller stage_collide_probe_dynamic"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00031D70
+name = "nj_motion_tree_collide"
+kind = "function"
+tier = "likely"
+note = "likely: recursive twin of 0x3C220 that calls nj_model_collide_alt instead of draw"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000320F0
 name = "nj_tree_bounds_compute"
 kind = "function"
@@ -340,6 +432,14 @@ note = "SetRenderState(esi=state, edi=value) with game cache 0xAD76FC and change
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x00033D00
+name = "gfx_texture_state_set_cached"
+kind = "function"
+tier = "likely"
+note = "likely: per stage/state cache at 0xAD7994; deferred mask 0x2F1B18 for states < 0x16, direct d3d8 setters for tex coord index, border, color key, bump env; twin of gfx_render_state_set_cached"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000348A0
 name = "gfx_pass_setup_348a0"
 kind = "function"
@@ -361,6 +461,14 @@ note = "Resets the matrix-ring slot index [0xAD7BBC] to 1 once per frame, throug
 source = "free-camera spike.md"
 
 [[symbol]]
+addr = 0x00035A80
+name = "gfx_depth_list_insert"
+kind = "function"
+tier = "likely"
+note = "likely: (z+bias)*scale gives bucket 0..255, links the item (+0x2C next) into the 0xAAA980 lists; the gfx_sprite_add_line3d note already calls this the depth list"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00035AE0
 name = "gfx_sys_textures_load"
 kind = "function"
@@ -369,12 +477,28 @@ note = "likely: Loads media\\dds\\sys_white.dds and sys_black.dds as textures at
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x00035DE0
+name = "gfx_tex_name_tag_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '_%s_' token search in names; only caller 0x36080"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00035F10
 name = "sys_media_path_build"
 kind = "function"
 tier = "likely"
 note = "likely: Builds media\\%s or lng_%s\\%s paths for a file name (gfx_texture_file_load)"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00036080
+name = "gfx_tex_name_resolve_guess"
+kind = "function"
+tier = "guess"
+note = "guess: 'mg_%s%02d%s' texture name build; called by gfx_texlist_load, gfx_mix_file_load"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x000364D0
@@ -539,11 +663,43 @@ note = "Ninja motion key lerp: 16-byte keys {frame, x, y, z}, count esi, float f
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x0003BD20
+name = "nj_motion_key_lerp_angle"
+kind = "function"
+tier = "likely"
+note = "likely: called by nj_motion_eval_node: s16 angle keys x 2pi/65536, wraps deltas over pi with gfx_angle_wrap_pi; companion of nj_motion_key_lerp_vec3"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0003C050
 name = "nj_motion_eval_node"
 kind = "function"
 note = "Evaluates one node motion (flags POS 1, ANG 2, SCL 4; key lists then u16 counts) at a frame, else node defaults +8/+0x14/+0x20; stores pos/ang/scl globals"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003C220
+name = "nj_motion_tree_draw"
+kind = "function"
+tier = "likely"
+note = "likely: recursive over child +0x2C / sibling +0x30: nj_motion_eval_node, translate/rotate/scale, nj_draw_model"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003C870
+name = "nj_motion_rotation_slerp"
+kind = "function"
+tier = "likely"
+note = "likely: builds Z/Y/X rotation matrices for two Euler sets (nj_matrix_rotate_*), converts to quaternions, xgraphic_quaternion_slerp, back to a matrix"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003CBE0
+name = "nj_motion_draw"
+kind = "function"
+tier = "likely"
+note = "likely: wraps the frame by the motion frame count (_CIfmod) then 0x3C220; 56 callers (props, items)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0003D440
@@ -553,11 +709,35 @@ note = "Recursive node walk (child +0x2C, sibling +0x30) advancing a motion data
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x0003DA00
+name = "nj_motion_node_blend_guess"
+kind = "function"
+tier = "guess"
+note = "guess: called by nj_motion_tree_walk and the character pose build; per node uses nj_motion_rotation_slerp and the angle wrap (two motions blended)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0003E140
 name = "nj_object_tree_draw_pose"
 kind = "function"
 note = "Recursive object tree draw: per-node pose from 0x9FD968 (index 0xA9C268), translate, RotZ/Y/X, nj_matrix_scale, nj_draw_model; child +0x2C, sibling +0x30"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile; docs/known-gaps.md"
+
+[[symbol]]
+addr = 0x0003E550
+name = "nj_object_tree_draw_cached"
+kind = "function"
+tier = "likely"
+note = "likely: recursive walk loading the per-node matrix buffer 0x680F80 (+0x40 per node), then nj_draw_model; pairs with 0x3E900 in the same callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003E900
+name = "nj_object_tree_calc_matrices"
+kind = "function"
+tier = "likely"
+note = "likely: recursive node walk (child +0x2C, sibling +0x30): translate/rotate/scale, stores each node matrix; 19 enemy callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0003F940
@@ -581,11 +761,27 @@ note = "Pops the Ninja matrix stack"
 source = "openspec/changes/archive/2026-11-03-engine-extract/design.md"
 
 [[symbol]]
+addr = 0x0003FA30
+name = "nj_matrix_identity"
+kind = "function"
+tier = "likely"
+note = "likely: eax = matrix: copies identity 0x3F37D0; 0 = sets the current stack top via gfx_matrix_identity_xmm; 13 callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0003FA60
 name = "gfx_matrix_mul"
 kind = "function"
 note = "4x4 multiply A(eax) x B(ecx); stack arg dst, 0 = load result as the XMM current matrix (gfx_matrix_load_xmm); ~30 callers"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003FB10
+name = "nj_matrix_invert_ortho"
+kind = "function"
+tier = "likely"
+note = "likely: transposes the 3x3 and writes -R^T*t into the translation row (rigid inverse); 10 callers incl. hud_radar_draw"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0003FC40
@@ -600,6 +796,46 @@ name = "gfx_matrix_apply_point"
 kind = "function"
 note = "Transforms point ecx by matrix (stack arg) into edx incl. translation row; matrix 0 tail-jumps to the XMM version 0x2D4D10; ~90 callers"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0003FD40
+name = "nj_vec3_normalize"
+kind = "function"
+tier = "likely"
+note = "likely: x87 length of vec3 [ecx], skips 0, scales by 1/sqrt; called by shadow caster code and items"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003FD90
+name = "nj_matrix_rotate_x"
+kind = "function"
+tier = "likely"
+note = "likely: edx = matrix or 0 (current, via gfx_matrix_rotate_x_xmm); else X rotation from fsin/fcos on identity 0x3F37D0 then gfx_matrix_mul; same shape as nj_matrix_scale; 35 callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003FE00
+name = "nj_matrix_rotate_y"
+kind = "function"
+tier = "likely"
+note = "likely: same shape, Y rotation (negated angle into gfx_matrix_rotate_y_xmm path 0x2D4DE0)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003FE70
+name = "nj_matrix_rotate_z"
+kind = "function"
+tier = "likely"
+note = "likely: same shape, Z rotation via 0x2D4DA0; 22 callers incl. cam_view_build_pass; the tracker item hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0003FEE0
+name = "nj_matrix_translate"
+kind = "function"
+tier = "likely"
+note = "likely: edx = matrix or current (gfx_matrix_translate_xmm), else identity plus txyz then gfx_matrix_mul; 26 callers; hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0003FF50
@@ -963,6 +1199,30 @@ note = "likely: Starts voice\\%s.adx (sprintf, ADXT_SetOutVol, ADXT_StartFname)"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x000546A0
+name = "evt_cmd_bonus_song_guess"
+kind = "function"
+tier = "guess"
+note = "guess: event-op state machine called by interpreter 0x56460; plays song_BONUSsw on stage 0x28"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00054860
+name = "hud_dialogue_line_draw_a"
+kind = "function"
+tier = "likely"
+note = "likely: text with mood suffix '%s!!' '%s??' '%s!?' '%s...'; via 0x54EC0 from event interpreter"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00054B50
+name = "hud_dialogue_line_draw_b"
+kind = "function"
+tier = "likely"
+note = "likely: same mood-suffix formats; via 0x54F60 from event interpreter"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000550C0
 name = "hud_cutscene_dim"
 kind = "function"
@@ -977,12 +1237,36 @@ note = "First call of the stage frame sub_00064850, before sub_00071230"
 source = "free-camera spike.md 9.6, the tracker item"
 
 [[symbol]]
+addr = 0x00055D20
+name = "evt_movie_scene_init_guess"
+kind = "function"
+tier = "guess"
+note = "guess: scene 0x22 init (set by 0xF3870 next to MOVIE-scene setters), loads uniform_tex/plcom_tex/effects before movie main 0xF38A0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00057040
+name = "evt_script_start"
+kind = "function"
+tier = "likely"
+note = "likely: calls evt_script_file_load (.EVB), sets event music (song_BONUStomtom, 0x1D6B30); called from ~80 stage event sites and stage_update"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00058CB0
 name = "evt_camera_file_load"
 kind = "function"
 tier = "likely"
 note = "likely: Reads media\\event\\EVCAMST%02d%02d_%03d.CAM into a malloc'd buffer"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00058EA0
+name = "evt_stage_assets_load"
+kind = "function"
+tier = "likely"
+note = "likely: stage_area_setup: ev\\ef_* event effects, evt_camera_file_load, edit params, texlists"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0005A9B0
@@ -1049,6 +1333,14 @@ name = "pad_frame_poll"
 kind = "function"
 note = "Once-per-frame pad poll from the main loop (0x60375); free-camera input wrap"
 source = "free-camera design.md D3; src/recomp_manual.c; archive/2026-10-13-input-real-devices design.md"
+
+[[symbol]]
+addr = 0x0005DE60
+name = "pad_rumble_update"
+kind = "function"
+tier = "likely"
+note = "likely: pad_active_ptr record +0xD0 active, +0xD1 strength, +0xD2/+0xD3 motor levels scaled and clamped to 0xFFFF, then pad_rumble; caller stage_frame"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0005E060
@@ -1214,6 +1506,14 @@ note = "Stage draw pass; calls 0x216D70 (stage view build)"
 source = "free-camera spike.md; src/recomp_manual.c"
 
 [[symbol]]
+addr = 0x0006AB30
+name = "hud_status_count_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d / %d', '/ %d' with hud_number_draw; called by hud_draw_status"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0006B1F0
 name = "hud_draw_status"
 kind = "function"
@@ -1256,6 +1556,14 @@ note = "time-control HUD, called from stage_render: reads held (tc_team_record +
 source = "src/recomp/gen, the tracker item (crystal spike, spike/crystals)"
 
 [[symbol]]
+addr = 0x00073FE0
+name = "gfx_render_state_defaults_set"
+kind = "function"
+tier = "likely"
+note = "likely: resets cull, z, stencil and blend states, five texture-state calls, shader constant mode and viewport; 32 callers incl. loaders and stage_render"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00074FF0
 name = "ent_enemy_list_register_regions"
 kind = "function"
@@ -1275,6 +1583,14 @@ name = "stage_snapshot_restore"
 kind = "function"
 note = "Restores a stage snapshot that includes the world-stop flag 0xAF0EF4 (at 0x761B4)"
 source = "free-camera spike.md 9.6, the tracker item; src/free_camera.c"
+
+[[symbol]]
+addr = 0x00076F70
+name = "stage_mdltnk_load"
+kind = "function"
+tier = "likely"
+note = "likely: xload_section MDLTNK in stage_area_setup, then 0x290E40 effect set"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00078350
@@ -1446,6 +1762,14 @@ note = "loads the gimmick placement set 0x491EE8 at [stage] (it reads 0x491FD8 a
 source = "placements-spike design.md (feat/placements-models), the tracker item"
 
 [[symbol]]
+addr = 0x000C1FD0
+name = "gfx_effect_preload_set_guess"
+kind = "function"
+tier = "guess"
+note = "guess: long list of .eff names into gfx_epm_file_load; no direct callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000C7360
 name = "ent_gimmick_block_draw"
 kind = "function"
@@ -1486,6 +1810,14 @@ name = "stage_ambient_placements_load"
 kind = "function"
 note = "loads the ambient placement set 0x4922D8 (gulls, and class 0x02 d_hikari_blue light sprites through ent_ambient_light_init)"
 source = "placements-spike design.md (feat/placements-models), the tracker item"
+
+[[symbol]]
+addr = 0x000E1D30
+name = "gfx_reflection_matrices_mirror"
+kind = "function"
+tier = "likely"
+note = "likely: nj_matrix_scale(1,-1,1) times the node matrices at 0xB87150, plane offset on +0x34; enemy reflection-draw callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x000E2180
@@ -1607,6 +1939,38 @@ note = "Drives the tutorial goal message; sole caller of hud_goal_message_draw"
 source = "config/hud.toml; openspec/changes/hud-anchors/tasks.md; the tracker item"
 
 [[symbol]]
+addr = 0x000EBE70
+name = "hud_result_time_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: placeholder time formats and 'none'; called by goal/result screen 0xEA270 (evt_system_update)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x000ECC90
+name = "hud_result_digits_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%02d' + hud_number_draw_digits; called by 0xEA270"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x000ECFC0
+name = "hud_result_value_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '------' placeholder text; called by 0xEA270 and 0xED480"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x000EDA10
+name = "cam_stage_files_load"
+kind = "function"
+tier = "likely"
+note = "likely: many media\\cam\\cam%02d%02d_%03d.cam paths; called by stage_area_setup"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000EEB40
 name = "evt_system_update"
 kind = "function"
@@ -1635,11 +1999,27 @@ note = "Dialogue draw (head of a family), centred as one group"
 source = "hud-anchors design.md"
 
 [[symbol]]
+addr = 0x000F21E0
+name = "hud_dialogue_line_draw"
+kind = "function"
+tier = "likely"
+note = "likely: same mood-suffix formats; called alongside hud_draw_dialogue (0x55000, 0xF0750, team edit main)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x000F2630
 name = "hud_draw_objectives"
 kind = "function"
 note = "Mission objectives draw"
 source = "hud-anchors design.md"
+
+[[symbol]]
+addr = 0x000F3D00
+name = "ent_stage_char_edits_load"
+kind = "function"
+tier = "likely"
+note = "likely: edit_char mdl_param_list_ts%03d.edt + ent_char_desc_apply_edit; called by stage_area_setup"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x000F4E80
@@ -1677,6 +2057,30 @@ note = "Stage phase 2: calls the mission switch 0xE42D0(2)"
 source = "src/pad_input.c, the tracker item"
 
 [[symbol]]
+addr = 0x00116960
+name = "hud_bonus_seconds_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '+%dsec' text draw inside mission event handler 0x115F00"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0012BC80
+name = "hud_mission_count_draw_a_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d/%d' via hud_font_draw_string; called by stage_render overlay 0xEF1D0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00139B70
+name = "hud_mission_count_draw_b_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d/%d' per player (ent_player_get); called by 0xEF1D0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00143F80
 name = "ent_offscreen_logic"
 kind = "function"
@@ -1699,6 +2103,30 @@ note = "likely: Assembles the movie vertex shaders (MovieVS2D, MovieVS3D) and se
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x0015AA20
+name = "fmv_movie_event_index"
+kind = "function"
+tier = "likely"
+note = "likely: returns story movie names (R0_opening, TS/TG_prologue, LastBoss_*, staff_epilogue); only caller 0x15ADF0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0015AB10
+name = "fmv_movie_voiced_index"
+kind = "function"
+tier = "likely"
+note = "likely: returns IM_sw*/IM_tm* movie names; only caller 0x15ADF0; on a hit 0x15ADF0 plays movie\\%s_us.adx"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0015ADF0
+name = "fmv_movie_audio_start"
+kind = "function"
+tier = "likely"
+note = "likely: movie\\%s.adx/.aix/_us.adx by movie name (logo_artoon, title_movie_*), ADXT_StartFname; called by fmv_play_sfd"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0015B0E0
 name = "fmv_play_sfd"
 kind = "function"
@@ -1712,6 +2140,14 @@ name = "hud_draw_movie_quad"
 kind = "function"
 note = "Movie and stills full-screen quad (non-queue 2D)"
 source = "hud-anchors design.md"
+
+[[symbol]]
+addr = 0x0015B7A0
+name = "gfx_matrix_apply_point_x87"
+kind = "function"
+tier = "likely"
+note = "likely: x87 vec3 times matrix eax (+0x30 translation) into [edx]; callers gfx_effect_particle_spawn/update"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0015B950
@@ -1799,12 +2235,44 @@ note = "likely: Reads media\\epm\\%s (effect files, ef_*.eff) into a malloc'd bu
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x0015F230
+name = "gfx_mix_path_build_guess"
+kind = "function"
+tier = "guess"
+note = "guess: sprintf '%s%s' with sys_lang_dir; only caller 0x15F350"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0015F350
+name = "gfx_mix_texture_load_guess"
+kind = "function"
+tier = "guess"
+note = "guess: 'nabetmp' temp, d3d8_resource_register; called by gfx_mix_file_load"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0015FAA0
 name = "gfx_mix_file_load"
 kind = "function"
 tier = "likely"
 note = "likely: Loads a %s\\%s.mix file through the texture name and path helpers"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00160220
+name = "gfx_epm_name_build_guess"
+kind = "function"
+tier = "guess"
+note = "guess: three sprintf '%s%s' + malloc; only caller gfx_epm_file_load"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001609C0
+name = "ent_team_random_pick_guess"
+kind = "function"
+tier = "guess"
+note = "guess: Sweeper/TomTom + rand via 0x160680; reached from stage_end"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00160E70
@@ -1961,6 +2429,14 @@ note = "Recursive descent of the stage collision octree to the leaf cube (centre
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x00165D70
+name = "stage_collide_ray_cast"
+kind = "function"
+tier = "likely"
+note = "likely: segment eax->edx, unit dir, bumps stage_collide_query_stamp, stage_collide_octree_find_leaf then stage_collide_probe_octree_walk; 13 callers (camera, gun fire)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00165E60
 name = "stage_collide_probe_octree_walk"
 kind = "function"
@@ -1987,6 +2463,14 @@ name = "stage_section_load"
 kind = "function"
 note = "Section switch on stage index (byte table 0x169F78, jump table 0x169F1C) that loads the stage section"
 source = "openspec/changes/archive/2026-11-03-placements-spike/design.md; the tracker item"
+
+[[symbol]]
+addr = 0x00169FD0
+name = "stage_sections_free"
+kind = "function"
+tier = "likely"
+note = "likely: switch on stage index (<=0x37) freeing XBE sections GIMCOM/MDLBS5/MDLBEN/MSHIP/SRCAC/MDLAO; called by stage_teardown"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0016A2B0
@@ -2082,6 +2566,14 @@ name = "nj_object_tree_model_swap"
 kind = "function"
 note = "Recursive node walk replacing node models (+4) from remap tables 0x450B38-0x450D38 via sub_0003E600; mode 0xEC5068: 1 save, 2 restore (0xCCA360, 0xCD1480)"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x0019E530
+name = "nj_object_tree_assign_slots_guess"
+kind = "function"
+tier = "guess"
+note = "guess: recursive child/sibling walk writing a pool index from 0xCCAA68 into node +4; callers shadow casters and character draw"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0019F9F0
@@ -2193,6 +2685,14 @@ source = "entity-system-spike design.md part B (spike/entity 9770730), the track
 conflict = "the tracker item named it tc_playback; its frame copy (tc_frame_copy) goes both ways by mode, so it records as well as plays back"
 
 [[symbol]]
+addr = 0x001A97E0
+name = "tc_region_find"
+kind = "function"
+tier = "likely"
+note = "likely: scans tc_region_table (0x266 entries, stride 0x14) for type edi and a key; returns the index or -1; callers tc_rew_start, tc_region_register"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001A9830
 name = "tc_region_register"
 kind = "function"
@@ -2205,6 +2705,14 @@ name = "menu_shop_sell"
 kind = "function"
 note = "Shop selling: a sale pays half the list price"
 source = "openspec/changes/archive/2026-11-03-shop-api/design.md"
+
+[[symbol]]
+addr = 0x001B4440
+name = "evt_result_sequence"
+kind = "function"
+tier = "likely"
+note = "likely: song_RESULTsw/RESULTtomtom, ent_item_respawn, adx stop/pause; called from event interpreter op 0x52F00"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001B7130
@@ -2231,6 +2739,14 @@ note = "likely: XCreateSaveGame and writes SaveImage.xbx from a surface"
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x001B7600
+name = "sys_save_data_write"
+kind = "function"
+tier = "likely"
+note = "likely: blinx2data.bin: create/read existing, sys_save_create, signature calc 0x1B7520, write_file; called from save menus"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001B7AA0
 name = "sys_save_free_clusters_update"
 kind = "function"
@@ -2243,6 +2759,22 @@ name = "sys_save_device_scan"
 kind = "function"
 note = "Enumerates memory units (XGetDevices MU) before a save"
 source = "src/recomp_manual.c"
+
+[[symbol]]
+addr = 0x001B7DF0
+name = "gfx_color_lerp_argb"
+kind = "function"
+tier = "likely"
+note = "likely: clamps t to [0,1], lerps each byte of two packed ARGB words; 913 callers (HUD fades, shadow alpha)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B7F10
+name = "gfx_angle_wrap_pi"
+kind = "function"
+tier = "likely"
+note = "likely: _CIfmod by +-2pi then (a+pi) mod 2pi - pi (constants 6.283184 and 3.141592); 151 callers (camera, motion)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001B8140
@@ -2274,6 +2806,78 @@ note = "Reads a file (used by the edit_char .edt loader)"
 source = "free-camera spike.md"
 
 [[symbol]]
+addr = 0x001B8940
+name = "sys_file_read_copy"
+kind = "function"
+tier = "likely"
+note = "likely: sprintf media root+name, read via 0x1B8830 into 2 MB buffer and copy out; callers sys_main_loop and sound bank loader 0x1D4B70"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8A20
+name = "sys_cache_entry_close_guess"
+kind = "function"
+tier = "guess"
+note = "guess: sprintf path, lookup via 0x1B83B0, closes entry handle and returns its size"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8AA0
+name = "sys_file_exists"
+kind = "function"
+tier = "likely"
+note = "likely: cache check 0x1B9420, else xapi_create_file_a OPEN_EXISTING retried 5 times; callers evt_camera_file_load, fmv_play_sfd"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8BF0
+name = "sys_cache_copy_thread"
+kind = "function"
+tier = "likely"
+note = "likely: thread body: sprintf '%s%s.%s', xapi_copy_file_a, xapi_exit_thread; no direct callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8C60
+name = "sys_cache_copy_start"
+kind = "function"
+tier = "likely"
+note = "likely: from sys_main_loop: builds '%s%s.%s', create_directory, lib_create_thread (z: cache copy)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8E70
+name = "sys_cache_copy_poll"
+kind = "function"
+tier = "likely"
+note = "likely: loops 4 slots (0x70 bytes at 0xDE12BC), waits on thread exit code 0x103, reopens copied file on z:"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B8F90
+name = "sys_media_file_read"
+kind = "function"
+tier = "likely"
+note = "likely: 'z:\\%s' cache path, '%s.mit', sys_tex_cache_copy, sys_file_read; only caller sys_media_pack_open"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B9300
+name = "sys_media_file_load"
+kind = "function"
+tier = "likely"
+note = "likely: 'media\\%s' or 'lng_%s\\%s' path then 0x1B8F90; callers pass title_tex_xx/autosave_xx/odekake_xx packs"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B93B0
+name = "sys_tex_cache_flush"
+kind = "function"
+tier = "likely"
+note = "likely: runs sys_tex_cache_copy_2 for each pending id in the 0xDE119A table (stride 0x30) and clears it"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001B9A70
 name = "gfx_shadow_shaders_create"
 kind = "function"
@@ -2282,11 +2886,91 @@ note = "likely: Assembles the shadow shaders (ShadowVS, FadeShadowPS, CnstShadow
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x001B9B90
+name = "gfx_shadow_volume_begin"
+kind = "function"
+tier = "likely"
+note = "likely: saves a VS constant to 0xE21648, sets z/stencil states and the vertex shader before the caster loop"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B9DC0
+name = "gfx_shadow_volume_end"
+kind = "function"
+tier = "likely"
+note = "likely: restores the same render states and the VS constant from 0xE21648 after the caster loop"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001B9FE0
+name = "gfx_shadow_volume_tree_draw_a"
+kind = "function"
+tier = "likely"
+note = "likely: recursive node walk calling 0x1BA130 and 0x1BA750; callers casters 0x1BC230/0x1BC6C0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BA130
+name = "gfx_shadow_volume_model_draw_a"
+kind = "function"
+tier = "likely"
+note = "likely: gfx_edge_list_toggle silhouette (that note names 0x1BA130 the strip builder), d3d_lock, two passes cull front/back with draw_vertices"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BA750
+name = "gfx_shadow_volume_model_draw_b"
+kind = "function"
+tier = "likely"
+note = "likely: same as 0x1BA130 with more strip types and a 0x3800-vertex budget (0xE223E0); top unnamed in the profile"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001BAF00
 name = "gfx_edge_list_toggle"
 kind = "function"
 note = "Edge pair list toggle (8-byte pairs in esi, count ecx): removes a match by swap with last, else appends reversed; returns new count; caller strip builder 0x1BA130"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001BAF40
+name = "gfx_shadow_volume_tree_draw_b"
+kind = "function"
+tier = "likely"
+note = "likely: recursive walk for caster type 4 (0x1BC8E0), calls 0x1BB0D0/0x1BB530"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BB530
+name = "gfx_shadow_volume_mesh_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: draw_vertices volume with no edge list under 0x1BAF40; hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BBA40
+name = "gfx_shadow_volume_darken"
+kind = "function"
+tier = "likely"
+note = "likely: full-screen draw_vertices_up with stencil test and alpha passed by 0x1BC050 (0x60 default)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BC020
+name = "gfx_shadow_caster_remove"
+kind = "function"
+tier = "likely"
+note = "likely: clears the caster slot whose owner (+4) equals edx in the 0xE21674 table; 18 entity callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001BC050
+name = "gfx_shadow_volume_draw_all"
+kind = "function"
+tier = "likely"
+note = "likely: stage-pass callee: loops 64 casters at 0xE21670 (stride 0x34), by type calls 0x1BC230/0x1BC6C0/0x1BC8E0 between begin/end, then the darkening quad 0x1BBA40"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001BF8D0
@@ -2308,6 +2992,30 @@ name = "menu_story_shop_build"
 kind = "function"
 note = "builds the story shop's stock at 0xE42600 from its four price lists (0x4938D0, 0x494598, 0x494C20, 0x4952F8) and the status's unlock bytes at +0x74; caps gold at 99999 and points 0xE4257C at it; called on entering the shop (sub_00062FB0)"
 source = "shop-api design.md Findings (feat/shop-api), the tracker item"
+
+[[symbol]]
+addr = 0x001C2550
+name = "menu_story_shop_exit"
+kind = "function"
+tier = "likely"
+note = "likely: called by shop scene main 0x1C2610 (scene 7, debug SHOP); xfree MDLTNK, ADXT_Stop, texture/effect release"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001C3AC0
+name = "hud_message_box_draw"
+kind = "function"
+tier = "likely"
+note = "likely: 'MESSAGE' label, sprite+text draws; called by shop main and team edit main"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001C7440
+name = "menu_story_shop_team_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: Sweeper/TomTom sprintf; called by shop main 0x1C2610"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001CFCA0
@@ -2336,6 +3044,14 @@ name = "gfx_light_select_candidate"
 kind = "function"
 note = "Tests one light vs a sphere (frame stamp +0x22, radius +0xC); adds or replaces farthest in list 0xA71760; bumps gfx_light_count_visible"
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+
+[[symbol]]
+addr = 0x001D49C0
+name = "gfx_light_pool_add_view"
+kind = "function"
+tier = "likely"
+note = "likely: allocates a gfx_light_pool slot (dec 0xAAA8D4), stores cam_view_matrix * position and the light params; callers gfx_light_gather_cached / gfx_light_select_candidate"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001D5FB0
@@ -2407,11 +3123,67 @@ note = "likely: Reads edit_model\\mdl_param_list_tg/ts%03d.edt with sys_file_rea
 source = "openspec/changes/game-names (strings and callees reviewed); the tracker item"
 
 [[symbol]]
+addr = 0x001DB620
+name = "menu_model_edit_update"
+kind = "function"
+tier = "likely"
+note = "likely: model editor UI: '/ %d' fields, calls ent_model_edit_list_save, ent_model_edit_params_load, ent_model_edit_txt_delete, 0x1DAD60"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001E0210
+name = "menu_team_edit_init"
+kind = "function"
+tier = "likely"
+note = "likely: scene 0x16 init (main 0x1E0DF0); refs tsedit_tex_xx/tgedit_tex_xx, edit_char randomisers 0x1F6A40/0x1F7010 (locker room team editor)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001E0DF0
+name = "menu_team_edit_main"
+kind = "function"
+tier = "likely"
+note = "likely: scene 0x16 main after menu_team_edit_init; MOTP0, dialogue + MESSAGE box draws"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001EEDC0
+name = "hud_ellipsis_text_draw"
+kind = "function"
+tier = "likely"
+note = "likely: ' . . .' animated suffix text; ~20 menu callers (save pages, shop, team edit)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x001F3E60
 name = "ent_char_desc_apply_edit"
 kind = "function"
 note = "Copies edit_char .edt bytes into a character descriptor at +0x3C..+0x6C"
 source = "free-camera spike.md"
+
+[[symbol]]
+addr = 0x001F6A40
+name = "ent_char_edit_random_a_guess"
+kind = "function"
+tier = "guess"
+note = "guess: Sweeper/TomTom by team + rand; called by ent_char_edit_params_load and team edit init"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001F6DC0
+name = "ent_team_char_lookup_guess"
+kind = "function"
+tier = "guess"
+note = "guess: leaf with Sweeper/TomTom; called by menu_story_shop_build and 0x161750"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x001F7010
+name = "ent_char_edit_random_b_guess"
+kind = "function"
+tier = "guess"
+note = "guess: Sweeper/TomTom + rand; called by team edit init and 0x1E3070"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x001F73C0
@@ -2428,11 +3200,67 @@ note = "Builds a basis from the eye and two points, used for the eye-facing quad
 source = "openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
 
 [[symbol]]
+addr = 0x001FDF40
+name = "menu_vs_mode_main"
+kind = "function"
+tier = "likely"
+note = "likely: scene 0x1A main after menu_vs_mode_init; frees MDLTNK section, sys_save_device_scan"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00205520
+name = "hud_count_panel_draw_c_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d/%d' sprite panel near 0x206C90; no direct callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00206C90
+name = "hud_count_panel_draw_a_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d/%d' sprite panel; called by unreferenced menu 0x2082F0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00207350
+name = "hud_count_panel_draw_b_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d/%d' sprite panel; called by 0x2082F0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0020A600
+name = "snd_hub_music_start"
+kind = "function"
+tier = "likely"
+note = "likely: song_HUBsw/HUBtomtom, ADXT_StartFname, rand; called by stage_area_setup"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0020BE00
+name = "stage_vs_match_update"
+kind = "function"
+tier = "likely"
+note = "likely: from stage_update: match-over jingle, song_RESULT*/BOSS, stage_area_restart, menu_shop, sets next scene 0x1A (VS menu)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0020F4F0
 name = "stage_area_restart"
 kind = "function"
 note = "Runs stage teardown, then area setup (1, 0), then resets timers and per-player state"
 source = "openspec/changes/archive/2026-11-03-entity-mod-api/design.md"
+
+[[symbol]]
+addr = 0x0020F820
+name = "hud_vs_timer_draw"
+kind = "function"
+tier = "likely"
+note = "likely: '%02d:%02d' text; called by VS HUD 0x20CDD0 (stage_render)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00210660
@@ -2447,6 +3275,30 @@ name = "menu_shop_price_of"
 kind = "function"
 note = "the catalogue price now of the record with a category and id; the refund of a replaced weapon, jetpack or barrier"
 source = "shop-api design.md Findings (feat/shop-api), the tracker item"
+
+[[symbol]]
+addr = 0x00210FC0
+name = "hud_vs_results_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '----', '%3d/%3d' tables; called by VS HUD 0x20CDD0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00213BC0
+name = "hud_vs_score_gain_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '+%d%s' text; called by VS HUD 0x20CDD0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002150E0
+name = "hud_vs_score_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: '%d%s' x6; called by VS HUD 0x20CDD0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00215A40
@@ -2478,6 +3330,14 @@ note = "Creates the planar reflection render target, 128, 256 or 512 square by s
 source = "openspec/changes/archive/2026-11-03-engine-extract/design.md; the tracker item; the tracker item"
 
 [[symbol]]
+addr = 0x00216300
+name = "gfx_sea_init"
+kind = "function"
+tier = "likely"
+note = "likely: reflection target, sea wave grid, vertex buffer, texture from file; caller 0xE2C30 with gfx_mix_file_load (sea stage objects)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00216D70
 name = "gfx_stage_pass_view"
 kind = "function"
@@ -2504,6 +3364,14 @@ name = "gfx_sea_wave_grid_b"
 kind = "function"
 note = "Sea wave grid"
 source = "hor-plus-sea-fan design.md"
+
+[[symbol]]
+addr = 0x002197D0
+name = "gfx_reflection_target_pass"
+kind = "function"
+tier = "likely"
+note = "likely: cam_build_view_stage callee: swaps render target and viewport, clears, draws gfx_reflection_parts_draw and ent_enemy_draw_all, restores"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00219940
@@ -2604,6 +3472,14 @@ note = "Effect pool step called by stage_update after the object list; spawns en
 source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
 
 [[symbol]]
+addr = 0x002369F0
+name = "stage_code_object_effects_load"
+kind = "function"
+tier = "likely"
+note = "likely: 31-byte fn: gfx_epm_file_load ev\\ef_hikari008 + r05\\ef_fire003; called by stage_code_objects_setup"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00258AB0
 name = "ent_enemy_init_spawner"
 kind = "function"
@@ -2651,6 +3527,22 @@ name = "ent_ambient_light_draw"
 kind = "function"
 note = "ambient class 0x02 draw: the d_hikari_blue light sprite"
 source = "placements-spike design.md (feat/placements-models), the tracker item"
+
+[[symbol]]
+addr = 0x00290E40
+name = "gfx_mdltnk_effects_load"
+kind = "function"
+tier = "likely"
+note = "likely: gfx_epm_file_load of ef_smork/kemuri/hamon/bakuhatu/handgun/hogeki .eff; only caller stage_mdltnk_load"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00292C30
+name = "hud_debug_floats_draw_guess"
+kind = "function"
+tier = "guess"
+note = "guess: four '%.2f' value texts with sprite draws; via 0x295B30"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x00293B30
@@ -2746,6 +3638,14 @@ note = "D3DXVec3Normalize (stdcall out, v): copies when length sq is 1, zero vec
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x0029E4E8
+name = "d3d_dx_vec3_transform"
+kind = "function"
+tier = "likely"
+note = "likely: SSE vec3 (w=1) times matrix to vec4; next to xgraphic_vec3_transform_coord; shadow-volume callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0029E5ED
 name = "d3d_dx_matrix_multiply"
 kind = "function"
@@ -2760,6 +3660,62 @@ note = "D3DXMatrixInverse (stdcall out, pdet, m; ret 0xC): cofactor 4x4 inverse,
 source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
 
 [[symbol]]
+addr = 0x0029EAC3
+name = "d3d_dx_matrix_scaling"
+kind = "function"
+tier = "likely"
+note = "likely: stdcall ret 0x10: sx,sy,sz on the diagonal, 1 at +0x3C; in the XGraphics math block next to xgraphic_matrix_transpose"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029EB1F
+name = "d3d_dx_matrix_translation"
+kind = "function"
+tier = "likely"
+note = "likely: stdcall: identity with x,y,z at +0x30..+0x38; effect-attach callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029EB7B
+name = "d3d_dx_matrix_rotation_x"
+kind = "function"
+tier = "likely"
+note = "likely: fsincos, writes rows 1/2 (+0x14,+0x18,+0x24,+0x28), ret 8"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029EBF5
+name = "d3d_dx_matrix_rotation_y"
+kind = "function"
+tier = "likely"
+note = "likely: fsincos, writes +0,+8,+0x20,+0x28; on the hot list; 13 callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029EC70
+name = "d3d_dx_matrix_rotation_z"
+kind = "function"
+tier = "likely"
+note = "likely: fsincos, writes +0,+4,+0x10,+0x14"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029ECEC
+name = "d3d_dx_matrix_rotation_quaternion"
+kind = "function"
+tier = "likely"
+note = "likely: quaternion products into a 4x4; used by 0x3C870 after slerp and by 0x29EDCE"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029EDCE
+name = "d3d_dx_matrix_rotation_yaw_pitch_roll"
+kind = "function"
+tier = "likely"
+note = "likely: 3 floats -> 0x29F1D5 quaternion -> 0x29ECEC matrix; ret 0x10"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x0029EEF2
 name = "gfx_build_perspective"
 kind = "function"
@@ -2767,88 +3723,624 @@ note = "perspective builder: (out 0xAC1870, fov, aspect, 1, [0x9FD95C]) from sub
 source = "free-camera design.md; free-camera spike.md"
 
 [[symbol]]
-addr = 0x0029F960
-name = "lib_adxt_stop"
+addr = 0x0029F045
+name = "d3d_dx_quaternion_rotation_matrix"
 kind = "function"
-note = "CRI ADXT_Stop (its parameter-error string); stage_update calls it when a countdown runs out"
-source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+tier = "likely"
+note = "likely: matrix -> quaternion feeding xgraphic_quaternion_slerp in 0x3C870"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x0029F1D5
+name = "d3d_dx_quaternion_rotation_yaw_pitch_roll"
+kind = "function"
+tier = "likely"
+note = "likely: only caller 0x29EDCE, 3 angles to a quaternion; sits between xgraphic_quaternion_rotation_axis and _multiply"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+# ── CRI middleware (game.toml [[pipeline.middleware]]): CRI's own names as they
+# are, cri_ before ours. derive and the symbol stage mark every other function
+# here (cri_XXXXXXXX). ──
+
+[[symbol]]
+addr = 0x0029F960
+name = "ADXT_Stop"
+kind = "function"
+note = "xbe-string: own parameter-error string names ADXT_Stop; re4-symbols-CC0 name; replaces batch 1's lib_adxt_stop"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+conflict = "batch 1 called it lib_adxt_stop (CRI ADXT_Stop (its parameter-error string); stage_update calls it when a countdown runs out)"
+
+[[symbol]]
+addr = 0x0029FE00
+name = "ADXT_SetDefSvrFreq"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order: only function between ADXT_GetOutVol and ADXT_SetSvrFreq (dictionary has exactly SetDefSvrFreq there); global setter called by ADXT_Init"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x0029FE30
+name = "ADXT_SetAutoRcvr"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order: first of two functions between ADXT_SetSvrFreq and ADXT_GetErrCode (dictionary: SetAutoRcvr, ExecServer); tiny field setter"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x0029FE40
+name = "ADXT_ExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (second slot before GetErrCode) + calls ADXT_ExecHndl and the RNA exec server"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
 
 [[symbol]]
 addr = 0x0029FED0
-name = "lib_adxt_pause"
+name = "ADXT_Pause"
 kind = "function"
-note = "CRI ADXT_Pause (its parameter-error string); called by stage_update"
-source = "openspec/changes/archive/2026-11-03-collision-spike/design.md"
+note = "xbe-string: own parameter-error string names ADXT_Pause; re4-symbols-CC0; replaces batch 1's lib_adxt_pause"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+conflict = "batch 1 called it lib_adxt_pause (CRI ADXT_Pause (its parameter-error string); called by stage_update)"
 
 [[symbol]]
 addr = 0x002A02E0
-name = "lib_heap_routine"
+name = "ADXT_Destroy"
 kind = "function"
-note = "guest heap code; early boot crash at +0x2A8 (garbage pointer write)"
-source = "archive/2026-10-01-recomp-coverage proposal.md; archive/2026-10-01-toolkit-memory-layout design.md"
+note = "xbe-string: own parameter-error string names ADXT_Destroy; re4-symbols-CC0; calls ADXT_Stop + RNA/SJ destroys, called by ADXT_Create; replaces wrong hand name ADXT_Destroy"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+conflict = "batch 1 called it lib_heap_routine (guest heap code; early boot crash at +0x2A8 (garbage pointer write))"
+
+[[symbol]]
+addr = 0x002A1530
+name = "adxt_exec_tsvr"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: 8-byte stub that only calls ADXT_ExecServer, next to the ADXT init/finish pair as in the dictionary"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A1550
+name = "ADXT_Finish"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: mirror of ADXT_Init (SVM_DelCbSvr, ADXRNA_Finish, ADXF finish path)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A15E0
+name = "ADXT_Init"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: calls SVM_SetCbSvr/SetCbSvrId, ADXRNA_Init, ADXT_SetDefSvrFreq; called by game sound init and mwPlyInitSfdFx"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
 
 [[symbol]]
 addr = 0x002A1740
-name = "snd_adx_set_thread_priority"
+name = "adxm_goto_mwidle_border"
 kind = "function"
-note = "sets XAPI thread priority on CRI ADX threads (one of several siblings)"
-source = "archive/2026-10-17-mac-one-cpu design.md, the tracker item"
+tier = "likely"
+note = "likely: xbe-string: its internal-error string names adxm_goto_mwidle_border and it sets the thread priority; replaces batch 1's snd_adx_set_thread_priority"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+conflict = "batch 1 called it snd_adx_set_thread_priority (sets XAPI thread priority on CRI ADX threads (one of several siblings))"
 
 [[symbol]]
 addr = 0x002A17B0
-name = "sys_idle_worker_thread"
+name = "cri_sys_idle_worker_thread"
 kind = "function"
 note = "third guest worker routine; parks by suspending itself"
-source = "analysis/research/hot-threads-macos.md"
+source = "analysis/research/hot-threads-macos.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x002A1870
-name = "d3d_block_until_vblank_thunk"
+name = "cri_d3d_block_until_vblank_thunk"
 kind = "function"
 note = ".text thunk calling D3DDevice_BlockUntilVerticalBlank"
-source = "archive/2026-10-01-xdk-library-hle design.md; specs/xdk-library-hle spec.md"
+source = "archive/2026-10-01-xdk-library-hle design.md; specs/xdk-library-hle spec.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x002A1B20
-name = "snd_adx_vsync_server"
+name = "cri_snd_adx_vsync_server"
 kind = "function"
 note = "CRI ADX vsync server thread; waits in BlockUntilVerticalBlank"
-source = "src/recomp_manual.c; save-states design.md"
+source = "src/recomp_manual.c; save-states design.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x002A1BA0
-name = "snd_adx_vsync_server_sibling"
+name = "cri_snd_adx_vsync_server_sibling"
 kind = "function"
 note = "sibling ADX thread of the vsync server; waits in BlockUntilVerticalBlank"
-source = "src/recomp_manual.c; archive/2026-10-01-recomp-coverage design.md"
+source = "src/recomp_manual.c; archive/2026-10-01-recomp-coverage design.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
+
+[[symbol]]
+addr = 0x002A3410
+name = "ADXRNA_Init"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0: first function of the 20-function ADXRNA wrapper object (dictionary also has 20 ADXRNA_*); called by ADXT_Init"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3430
+name = "ADXRNA_Finish"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0: ADXRNA slot after Init; called by ADXT_Finish; jumps to the RNA finish routine"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3440
+name = "ADXRNA_EntryErrFunc"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0: last slot before ADXRNA_Create; called by ADXT_Init; jumps to an empty stub"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3450
+name = "ADXRNA_Create"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+xbe-string: jmp to string-named mwRnaCreate, called by ADXT_Create; was mwRnaCreate_thunk"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3460
+name = "ADXRNA_Destroy"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0: follows ADXRNA_Create as in the dictionary; called by ADXT_Destroy; calls the RNA destroy"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3490
+name = "ADXRNA_SetTransSw"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (after Destroy, before SetPlaySw) + jmp to the RNA transfer switch"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A34A0
+name = "ADXRNA_SetPlaySw"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order + called by ADXT_Pause"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A34E0
+name = "ADXRNA_ExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (last slot before SetNumChan) + called by ADXT_ExecServer"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A34F0
+name = "ADXRNA_SetNumChan"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+xbe-string: jmp to string-named mwRnaSetNumChan; was mwRnaSetNumChan_thunk"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3500
+name = "ADXRNA_SetSfreq"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (follows SetNumChan) + called by adxt_stat_decinfo"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3510
+name = "ADXRNA_SetOutVol"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order + called by ADXT_SetOutVol"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3520
+name = "ADXRNA_SetOutPan"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order + called by ADXT_SetOutPan"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3680
+name = "LSC_SetStmHndl"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (first after LSC_Create) + tiny setter called by ADXT_Create"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3690
+name = "LSC_EntryFileRange"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (after SetStmHndl) + lsc-null and file-name argument checks"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A37B0
+name = "LSC_Stop"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order + called by ADXT_Stop and the LSC destroy path"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3800
+name = "LSC_ExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (after Stop) + called by the ADXT fs-server stub, calls the LSC dispatcher 0x002AC830; the strings pass had put this name on 0x002AC650, a read-state helper that only logs under it"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3830
+name = "LSC_GetStat"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order: first of the two slots between LSC_ExecServer and LSC_SetFlowLimit (dictionary: GetStat, GetNumStm)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3850
+name = "LSC_GetNumStm"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order: second slot before SetFlowLimit; called by mwlSfdExecDecSvrPlaying"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3870
+name = "LSC_SetFlowLimit"
+kind = "function"
+tier = "likely"
+note = "likely: xbe-string + re4-symbols-CC0: its parameter check names the min flow argument; dictionary order after GetNumStm"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A38B0
+name = "LSC_CallStatFunc"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (after SetFlowLimit) + called from the LSC dispatcher state code"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A38F0
+name = "LSC_Destroy"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: calls LSC_Stop, called by ADXT_Destroy"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A39B0
+name = "ADXERR_CallErrFunc1"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: one-string error reporter called by every ADXT_* parameter check"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A39F0
+name = "ADXERR_CallErrFunc2"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: two-part (concatenating) error reporter used by ADXB_DecodeHeader, adxstmf_stat_exec, adxt_stat_decinfo; follows CallErrFunc1 as in the dictionary"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A3AC0
+name = "ADXERR_ItoA2"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: number-to-text + concat helper called by adxt_stat_decinfo for its channel-count error; after CallErrFunc2 as in the dictionary"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A5580
+name = "mwRnaSetSfreq"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_SetSfreq; also called by mwRnaCreate"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A55B0
+name = "mwRnaSetOutVol"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_SetOutVol"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A55F0
+name = "mwRnaSetOutPan"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_SetOutPan"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A5A10
+name = "mwRnaSetTransSw"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_SetTransSw (ADXRNA_X -> mwRnaX pattern)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A5AF0
+name = "mwRnaSetPlaySw"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_SetPlaySw (ADXRNA_X -> mwRnaX pattern)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A5D00
+name = "mwRnaExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_ExecServer; drives the per-handle RNA server"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A5E80
+name = "mwRnaDestroy"
+kind = "function"
+tier = "likely"
+note = "likely: inferred: jump target of ADXRNA_Destroy; ADXRNA_X -> mwRnaX pattern from the two string-named pairs (Create, SetNumChan)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A6190
+name = "SJRBF_Error"
+kind = "function"
+note = "xbe-string: pushes the SJRBF error text to the SJ error reporter; re4-symbols-CC0 name SJRBF_Error (same tiny shape)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7260
+name = "SVM_Lock"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: lock wrapper (svm_lock type 1) used by SVM_SetCbSvr/DelCbSvr/SetCbSvrId; tail target of lock thunk 0x002AA050"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7500
+name = "svm_unlock"
+kind = "function"
+note = "xbe-string: its lock-type-mismatch error string names svm_unlock; called only by the SVM unlock wrappers"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002A7560
+name = "SVM_Unlock"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: calls svm_unlock with a lock type; tail target of the unlock thunk 0x002BC2F0; called by SVM_SetCbSvr and stream code"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A76C0
+name = "SVM_GotoSvrBorder"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order: sits between SVM_SetCbSvrId and SVM_SetCbErr as in the dictionary (reversed object order); called by the ADX thread manager"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A76F0
+name = "SVM_SetCbErr"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0: the ADX error-entry setter 0x002A3990 tail-jumps here with (func,obj); position after GotoSvrBorder matches dictionary order"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7A70
+name = "ADXF_Close"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: calls ADXF_Stop then frees SJ/stream; dictionary has Close next to CloseAll"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7AE0
+name = "ADXF_CloseAll"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (follows ADXF_Close) + only calls ADXF_Close, called from the ADXF finish path"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7B10
+name = "SJMEM_Error"
+kind = "function"
+note = "xbe-string: pushes the SJMEM error text to the SJ error reporter; re4-symbols-CC0 name SJMEM_Error"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A7E90
+name = "ADXF_ExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: calls cvFsExecServer and the ADXSTM server, called by the ADXT fs-server stub"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002A9C40
+name = "cvFsExecServer"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (dictionary: ReqRd, StopTr, ExecServer, GetStat; the one slot between our ReqRd and GetStat) + called by ADXF_ExecServer"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002AA290
+name = "mfCiSeek"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order (between mfCiOpen and mfCiReqRd) + whence 0/1/2 seek body with handle check"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002AA310
+name = "mfCiTell"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0 order + returns the handle position"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002AA5D0
+name = "mwSndPlay"
+kind = "function"
+tier = "likely"
+note = "likely: xbe-string: play-error string names mwSndPlay (0x002AAA00 reuses the name in a frequency error)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AA6A0
+name = "mwSndStop"
+kind = "function"
+note = "xbe-string: its DirectSound stop-error string names mwSndStop (Xbox-only, not in the dictionary)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AA8E0
+name = "mwSndOpenPort"
+kind = "function"
+tier = "likely"
+note = "likely: xbe-string: argument and instance checks name mwSndOpenPort; 0x002AA810 is its buffer-creation helper"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AAC80
+name = "mwSndSetVol"
+kind = "function"
+note = "xbe-string: its set-volume error string names mwSndSetVol"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AAD60
+name = "mwSndSetBalance"
+kind = "function"
+note = "xbe-string: its set-pan error string names mwSndSetBalance"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AC830
+name = "lsc_ExecHndl"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: per-handle state dispatcher, sole caller of 0x002AC650/0x002AC730/0x002AC7A0, called only by LSC_ExecServer"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
 
 [[symbol]]
 addr = 0x002ACBA0
-name = "snd_adx_prio_lock_a"
+name = "cri_snd_adx_prio_lock_a"
 kind = "function"
 note = "CRI ADX priority lock (pair with sub_002ACBB0); relies on running at priority 15"
-source = "guest-priority-scheduling design.md; archive/2026-10-17-mac-one-cpu design.md, the tracker item"
+source = "guest-priority-scheduling design.md; archive/2026-10-17-mac-one-cpu design.md, the tracker item; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x002ACBB0
-name = "snd_adx_prio_lock_b"
+name = "cri_snd_adx_prio_lock_b"
 kind = "function"
 note = "CRI ADX priority lock (pair with sub_002ACBA0)"
-source = "guest-priority-scheduling design.md; archive/2026-10-17-mac-one-cpu design.md, the tracker item"
+source = "guest-priority-scheduling design.md; archive/2026-10-17-mac-one-cpu design.md, the tracker item; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x002AE780
-name = "snd_adx_decode_stereo_block"
+name = "cri_snd_adx_decode_stereo_block"
 kind = "function"
 note = "CRI ADX decode: two 18-byte channel frames, BE scale XOR key (key = key*mul+add & 0x7FFF), 4-bit predictor >>12, int16 clamp; called by pointer"
-source = "the tracker item hot-function pass (gen and callers); the tracker item profile"
+source = "the tracker item hot-function pass (gen and callers); the tracker item profile; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
+
+[[symbol]]
+addr = 0x002AEB60
+name = "mwl_convPtypeFromSFD"
+kind = "function"
+note = "xbe-string: own invalid-ptype string names it"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AEBB0
+name = "mwsffrm_DecideFrmType"
+kind = "function"
+note = "xbe-string: own invalid-pstruct string names it"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002AFDE0
+name = "mwsfcre_AttachPicUsrBuf"
+kind = "function"
+note = "xbe-string: both of its error strings name it"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure); the tracker item"
+
+[[symbol]]
+addr = 0x002B05C0
+name = "mwsfcre_CreateSfd"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+xbe-string: big SFD-handle creator called from mwPlyCreateSofdec, carries the create/errcb errors; dictionary pairs CreateSfd with CreateSofdec"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002B0BA0
+name = "mwPlyCreateSofdec"
+kind = "function"
+note = "xbe-string + re4-symbols-CC0: its null-cprm and malloc checks name mwPlyCreateSofdec; large like the dictionary entry"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002B0F60
+name = "MWSFLIB_SfdErrFunc"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+xbe-string: formats the SFD error-code messages (the SFD error callback)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002B14E0
+name = "SJERR_CallErr"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+inferred: sole callee of SJRBF_Error and SJMEM_Error (the SJ error reporter)"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002BB780
+name = "mwSfdStopDec"
+kind = "function"
+tier = "likely"
+note = "likely: re4-symbols-CC0+xbe-string: sits right before mwSfdStop as the dictionary order implies and logs the cannot-stop-SFD error"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
+
+[[symbol]]
+addr = 0x002BB7F0
+name = "mwSfdStop"
+kind = "function"
+note = "xbe-string + re4-symbols-CC0: its handle-invalid string names mwSfdStop"
+source = "openspec/changes/game-names batch 2 (the XBE's own CRI error strings and call structure; CRI names from the RE4 GameCube decomp's CC0 symbols.txt, names only); the tracker item"
 
 [[symbol]]
 addr = 0x002D0450
-name = "fmv_decoder_callback"
+name = "cri_fmv_decoder_callback"
 kind = "function"
 note = "decoder callback, reached only indirectly (seeded, hle-13)"
-source = "archive/2026-10-01-xdk-library-hle tasks.md"
+source = "archive/2026-10-01-xdk-library-hle tasks.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
+
+# ── end of CRI middleware ──
 
 [[symbol]]
 addr = 0x002D4BD0
@@ -2872,6 +4364,22 @@ note = "stores xmm4-7 to the matrix at ecx (sub_0003F940 with eax == 0)"
 source = "free-camera spike.md"
 
 [[symbol]]
+addr = 0x002D4C20
+name = "gfx_matrix_rotate_z_sincos_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: SSE: rotates rows xmm4/xmm5 by sin/cos args (rows 0,1 = Z); sibling of named gfx_matrix_rotate_x_sincos_xmm (rows 1,2); only caller 0x2D4DA0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002D4C50
+name = "gfx_matrix_rotate_y_sincos_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: SSE: rotates rows xmm4/xmm6 by sin/cos (rows 0,2 = Y); only caller 0x2D4DE0"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x002D4C80
 name = "gfx_matrix_rotate_x_sincos_xmm"
 kind = "function"
@@ -2884,6 +4392,38 @@ name = "gfx_matrix_translate_xmm"
 kind = "function"
 note = "Translates the XMM current matrix (xmm4..xmm7) by the vec3 argument"
 source = "openspec/changes/archive/2026-11-03-placements-spike/design.md; openspec/changes/archive/2026-12-03-free-camera-screen-projection/design.md"
+
+[[symbol]]
+addr = 0x002D4CE0
+name = "gfx_matrix_scale_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: multiplies xmm4/5/6 rows by 3 stack floats; called by nj_matrix_scale and character draw; the tracker item hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002D4D10
+name = "gfx_matrix_transform_point_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: vec3 [ecx] (w=1) times the xmm4..xmm7 matrix, writes vec3 [edx]; many draw/collide callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002D4DA0
+name = "gfx_matrix_rotate_z_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: angle*scale into gfx_sine_table (sin, +0x400 cos) then 0x2D4C20; twin of gfx_matrix_rotate_x_xmm; 259 callers; the tracker item hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002D4DE0
+name = "gfx_matrix_rotate_y_xmm"
+kind = "function"
+tier = "likely"
+note = "likely: same sine-table lookup then 0x2D4C50 (Y rows); 553 callers; the tracker item hot"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x002D4E20
@@ -2907,6 +4447,14 @@ note = "CRT atexit; static initializers push destructor thunks to it; gen has it
 source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md"
 in_gen = false
 ghidra_only = true
+
+[[symbol]]
+addr = 0x002D575E
+name = "lib_crt_wcscpy"
+kind = "function"
+tier = "likely"
+note = "likely: 16-bit copy loop until 0, returns dest; called by the save writers and tc_frame_region_append"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x002D675C
@@ -2949,6 +4497,20 @@ name = "lib_crt_x87_pop2_fldz"
 kind = "function"
 note = "CRT x87 helper (fstp st0; fstp st0; fldz; ret), reached through jmp [ebx]"
 source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md"
+
+[[symbol]]
+addr = 0x002E0130
+name = "lib_crt_fmod"
+kind = "function"
+note = "same table 0x4B4154 through ctrandisp2 (MSVC fmod entry shape)"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x002E013A
+name = "lib_crt_cifmod"
+kind = "function"
+note = "mov edx,0x4B4154; jmp cintrindisp2. The table at 0x4B4154 names fmod and points at lib_crt_fmod_x87 (MSVC _CIfmod shape); 58 callers"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x002E0144
@@ -3216,26 +4778,32 @@ kind = "global"
 note = "DSOUND global set to 0x00339AA4 by the static initializer sub_003340D7"
 source = "archive/2026-10-01-recomp-coverage proposal.md"
 
+# ── CRI middleware (game.toml [[pipeline.middleware]]): CRI's own names as they
+# are, cri_ before ours. derive and the symbol stage mark every other function
+# here (cri_XXXXXXXX). ──
+
 [[symbol]]
 addr = 0x0033A340
-name = "fmv_psfd_i_entry"
+name = "cri_fmv_psfd_i_entry"
 kind = "function"
 note = "PSFD_I section code (CRI MPEG decode), indirect entry (seeded)"
-source = "archive/2026-10-01-xdk-library-hle tasks.md; analysis/research/blinx2-internals-and-fmv.md"
+source = "archive/2026-10-01-xdk-library-hle tasks.md; analysis/research/blinx2-internals-and-fmv.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x0033A960
-name = "fmv_psfd_b_decode"
+name = "cri_fmv_psfd_b_decode"
 kind = "function"
 note = "PSFD_B section code, in the SFD/ADX decode samples"
-source = "analysis/research/hot-threads-macos.md"
+source = "analysis/research/hot-threads-macos.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
 
 [[symbol]]
 addr = 0x0033B040
-name = "fmv_psfd_p_entry"
+name = "cri_fmv_psfd_p_entry"
 kind = "function"
 note = "PSFD_P section code (CRI MPEG decode), indirect entry (seeded)"
-source = "archive/2026-10-01-xdk-library-hle tasks.md; analysis/research/hot-threads-macos.md"
+source = "archive/2026-10-01-xdk-library-hle tasks.md; analysis/research/hot-threads-macos.md; cri_ prefix for CRI middleware, game.toml [[pipeline.middleware]]"
+
+# ── end of CRI middleware ──
 
 [[symbol]]
 addr = 0x0033CED0
@@ -3259,11 +4827,35 @@ note = "atexit destructor thunk (mov ecx, obj; jmp sub_00348580), seeded"
 source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md"
 
 [[symbol]]
+addr = 0x0033F050
+name = "menu_garage_init"
+kind = "function"
+tier = "likely"
+note = "likely: scene 0x18 init (main 0x340230); debug GARAGE sets 0x18 (0x16557); xload MDLTNK section, starts adx"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
+addr = 0x00340160
+name = "menu_garage_models_free"
+kind = "function"
+tier = "likely"
+note = "likely: called only from garage main 0x340230; xfree_section MDLTNK"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
+
+[[symbol]]
 addr = 0x00348580
 name = "lib_static_dtor"
 kind = "function"
 note = "destructor the three atexit thunks jump to"
 source = "archive/2026-10-17-upstream-sync-v0-14-0 design.md"
+
+[[symbol]]
+addr = 0x00358F00
+name = "menu_theater_init"
+kind = "function"
+tier = "likely"
+note = "likely: scene 0x13 init (main 0x359830); debug menu cursor 14 (THEATER) sets scene 0x13 via table 0x16B54; uniform_tex/plcom_tex, adx"
+source = "openspec/changes/game-names batch 2 (code, strings, callers and callees reviewed); the tracker item"
 
 [[symbol]]
 addr = 0x0035E600

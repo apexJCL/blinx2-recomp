@@ -113,17 +113,17 @@ title = "BLiNX2"
 # tag (or commit) when it finds none; with both, the commit locks the tag (a
 # tag that names another commit, moved or re-pushed, is refused).
 # `blinx2 pins refresh` prints the newest release.
-tag = "v0.30.0"
-commit = "f642299ed80b74a126ee0791c1ff9262113ba310"
+tag = "v0.31.0"
+commit = "74ab69cbdadd07e63008f7ea41af0538f0ebec5f"
 url = "https://github.com/apexJCL/xboxrecomp-cli.git"
 
 [toolkit]
 # `blinx2 setup` clones it into external/xboxrecomp at this commit. The
 # release tag pins it too, and the commit locks it as in [cli].
 url = "https://github.com/apexJCL/xboxrecomp.git"
-tag = "blinx2-v0.18.1"
+tag = "blinx2-v0.18.2"
 branch = "blinx2/portability"
-commit = "3ec35d77a87fbeda95e15315c2a0c99efc274849"
+commit = "1e143c6ed4807d5e596b3e23a3d610f2e2e12584"
 
 [toolchain]
 llvm_mingw = "20260922"
@@ -165,6 +165,32 @@ names = "config/symbols.toml"
 # This game's guest threading is settled, so analyze prints only the
 # one-line CRI ADX finding, not the porter's notice (CLI v0.22.0+).
 adx_notice = false
+
+# CRI Middleware's ADX (audio) and Sofdec (movies), linked in whole: every
+# function there reads as CRI's in gen (the CLI's docs/symbols.md#middleware),
+# a library the port need not read yet. CRI's own names (the own prefixes:
+# ADXT_Create, mwSfdStop, cvFsOpen) mark themselves; any other name there
+# takes cri_ (derive adds it, the hand map writes it), and a function
+# nothing names is cri_XXXXXXXX.
+# Bounds: from the first function after the XDK crypto code up to game
+# code at 0x002D4B00 (sys_main_loop calls it), and a second block after the
+# XAPI pointer checks that only CRI code calls.
+[[pipeline.middleware]]
+prefix = "cri"
+note = "CRI ADX and Sofdec"
+ranges = [[0x0029F790, 0x002D4B00], [0x002DE7E0, 0x002E0104]]
+sections = ["PSFD00", "PSFD_I", "PSFD_B", "PSFD_P"]
+# own: CRI's upper-case module prefixes, then only the lower-case stems
+# CRI itself uses (in its strings and the RE4 dictionary), so a name of
+# ours there (sfx_volume, mw_reset) still needs cri_. sfx_ alone is too
+# close to a name we would write: only sfx_InitHn is listed.
+own = [
+    "ADX", "AHX", "AIX", "LSC", "SVM", "SJ", "SFD", "SFH", "SFX", "MPV",
+    "MPS", "MW", "cvFs", "mfCi", "wxCi", "mwPly", "mwRna", "mwSfd", "mwSnd",
+    "mwlRna", "mwlSfd", "adxt_", "adxm_", "adxstmf_", "adxsjd_", "lsc_",
+    "svm_", "mfci_", "sfx_InitHn", "sfxcnv_", "mwl_", "mwsfcre_",
+    "mwsffrm_", "mw_sfd_",
+]
 
 [pipeline.disasm]
 text_only = true

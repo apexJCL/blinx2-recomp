@@ -52,7 +52,7 @@
 
 ## 7. Follow-ups (TASKS)
 
-- [ ] 7.1 Sound time-stretch for a peer slowed past 5% (a partner that cannot hold the speed).
+- [x] 7.1 Sound time-stretch for a peer slowed past 5% (a partner that cannot hold the speed). Done in openspec change coop-audio.
 - [ ] 7.2 Shader warm-up pass before a session's first frames (research item 5).
 - [ ] 7.3 The Steam Deck at render scale 2 in split screen runs below the game's speed in the heavy scenes under Proton (both pacings); per-player settings would let it play at scale 1.
 - [ ] 7.4 GLES: the audio rate control and tail are backend-agnostic (SDL), nothing to mirror; the pacing is in the kernel.

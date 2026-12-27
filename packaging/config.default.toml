@@ -144,6 +144,14 @@ language = "en"           # the language the game is told the console is set
                           # disc's six; any other gives English). Also on the
                           # menu's Game page
 
+# [det]
+# pipe = false            # the deterministic mode (online co-op sessions, det
+                          # replays): true draws each pushbuffer segment on its
+                          # own thread while the game runs on (Metal, D3D11).
+                          # Both players of a session must set it alike (the
+                          # session checks). Off by default; a session does
+                          # not turn it on
+
 [fps]
 mode = "lock30"           # lock60 and free are not available for this title:
                           # the stage logic steps a fixed 1/30 s per frame

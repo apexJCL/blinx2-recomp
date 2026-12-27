@@ -6,15 +6,7 @@
 # tier: exact (follows from the bytes or strings), likely (strong
 # evidence), guess (weak; the name ends in _guess).
 #
-# 502 rows: 461 exact, 41 likely; by pass: 337 alias, 1 cross, 83 strings, 31 table, 15 thunk, 35 wrap
-
-[[symbol]]
-addr = 0x00012A70
-name = "lib_adxt_stop_wrap"
-kind = "function"
-tier = "likely"
-note = "likely: only calls lib_adxt_stop (0x0029F960), 6 instructions"
-source = "derive-names wrap"
+# 605 rows: 463 exact, 123 likely, 19 guess; by pass: 419 alias, 10 cross, 82 strings, 31 table, 17 thunk, 46 wrap
 
 [[symbol]]
 addr = 0x00013984
@@ -121,6 +113,14 @@ note = "likely: an entry 134 bytes into sys_demoplay_load (0x00018800), reached 
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x0002E860
+name = "lib_crt_cifmod_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls lib_crt_cifmod (0x002E013A), 4 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
 addr = 0x0003022A
 name = "stage_collide_sphere_edge_at_1BA"
 kind = "function"
@@ -158,6 +158,14 @@ name = "gfx_sys_textures_load_at_127"
 kind = "function"
 tier = "likely"
 note = "likely: an entry 295 bytes into gfx_sys_textures_load (0x00035AE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003CC09
+name = "nj_motion_draw_at_29"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 41 bytes into nj_motion_draw (0x0003CBE0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -246,6 +254,14 @@ name = "nj_matrix_push_at_60"
 kind = "function"
 tier = "exact"
 note = "an entry 96 bytes into nj_matrix_push (0x0003F980), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FA48
+name = "nj_matrix_identity_at_18"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 24 bytes into nj_matrix_identity (0x0003FA30), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -609,12 +625,196 @@ note = "an entry 94 bytes into gfx_matrix_apply_point (0x0003FCE0), reached by t
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x0003FD48
+name = "nj_vec3_normalize_at_8"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 8 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD4A
+name = "nj_vec3_normalize_at_A"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 10 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD4E
+name = "nj_vec3_normalize_at_E"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 14 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD50
+name = "nj_vec3_normalize_at_10"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 16 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD54
+name = "nj_vec3_normalize_at_14"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 20 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD58
+name = "nj_vec3_normalize_at_18"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 24 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD5E
+name = "nj_vec3_normalize_at_1E"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 30 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD64
+name = "nj_vec3_normalize_at_24"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 36 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD66
+name = "nj_vec3_normalize_at_26"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 38 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD6B
+name = "nj_vec3_normalize_at_2B"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 43 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD75
+name = "nj_vec3_normalize_at_35"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 53 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD7E
+name = "nj_vec3_normalize_at_3E"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 62 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD87
+name = "nj_vec3_normalize_at_47"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 71 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FD88
+name = "nj_vec3_normalize_at_48"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 72 bytes into nj_vec3_normalize (0x0003FD40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FDB0
+name = "nj_matrix_rotate_x_at_20"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 32 bytes into nj_matrix_rotate_x (0x0003FD90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FDF5
+name = "nj_matrix_rotate_x_at_65"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 101 bytes into nj_matrix_rotate_x (0x0003FD90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FE25
+name = "nj_matrix_rotate_y_at_25"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 37 bytes into nj_matrix_rotate_y (0x0003FE00), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FE6A
+name = "nj_matrix_rotate_y_at_6A"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 106 bytes into nj_matrix_rotate_y (0x0003FE00), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FED5
+name = "nj_matrix_rotate_z_at_65"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 101 bytes into nj_matrix_rotate_z (0x0003FE70), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FF08
+name = "nj_matrix_translate_at_28"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 40 bytes into nj_matrix_translate (0x0003FEE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0003FF42
+name = "nj_matrix_translate_at_62"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 98 bytes into nj_matrix_translate (0x0003FEE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
 addr = 0x00040003
 name = "nj_matrix_scale_at_B3"
 kind = "function"
 tier = "exact"
 note = "an entry 179 bytes into nj_matrix_scale (0x0003FF50), reached by tail jumps"
 source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00044160
+name = "gfx_fade_out_to_black"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x00093530, exact 1.00 is gfx_fade_out_to_black there"
+source = "derive-names cross blinx1 0x00093530"
+
+[[symbol]]
+addr = 0x000441C0
+name = "gfx_fade_out_to_white"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x00093580, exact 1.00 is gfx_fade_out_to_white there"
+source = "derive-names cross blinx1 0x00093580"
 
 [[symbol]]
 addr = 0x0004EC02
@@ -678,6 +878,14 @@ name = "ent_enemy_pool_alloc_at_6"
 kind = "function"
 tier = "exact"
 note = "an entry 6 bytes into ent_enemy_pool_alloc (0x00050D40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x000590A8
+name = "evt_stage_assets_load_at_208"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 520 bytes into evt_stage_assets_load (0x00058EA0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -902,6 +1110,14 @@ name = "stage_update_at_209A"
 kind = "function"
 tier = "exact"
 note = "an entry 8346 bytes into stage_update (0x000649B0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0006AC18
+name = "hud_status_count_draw_at_E8_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 232 bytes into hud_status_count_draw_guess (0x0006AB30), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -1393,6 +1609,46 @@ note = "an entry 34 bytes into stage_mission_init (0x000E3B50), reached by tail 
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x000F2384
+name = "hud_dialogue_line_draw_at_1A4"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 420 bytes into hud_dialogue_line_draw (0x000F21E0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x000F247C
+name = "hud_dialogue_line_draw_at_29C"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 668 bytes into hud_dialogue_line_draw (0x000F21E0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0016022E
+name = "gfx_epm_name_build_at_E_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 14 bytes into gfx_epm_name_build_guess (0x00160220), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00160238
+name = "gfx_epm_name_build_at_18_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 24 bytes into gfx_epm_name_build_guess (0x00160220), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00160239
+name = "gfx_epm_name_build_at_19_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 25 bytes into gfx_epm_name_build_guess (0x00160220), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
 addr = 0x00165D50
 name = "stage_collide_octree_find_leaf_wrap"
 kind = "function"
@@ -1615,6 +1871,38 @@ kind = "function"
 tier = "exact"
 note = "an entry 22965 bytes into ent_character_pose_build (0x00193CF0), reached by tail jumps"
 source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001B7B40
+name = "sys_save_data_write_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls sys_save_data_write (0x001B7600), 9 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x001B7D50
+name = "sys_frame_timer_elapsed"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x000A5020, exact 1.00 is sys_frame_timer_elapsed there"
+source = "derive-names cross blinx1 0x000A5020"
+
+[[symbol]]
+addr = 0x001B7DF5
+name = "gfx_color_lerp_argb_at_5"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 5 bytes into gfx_color_lerp_argb (0x001B7DF0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001B89B0
+name = "sys_file_write"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x000DDCD0, exact 1.00 is sys_file_write there"
+source = "derive-names cross blinx1 0x000DDCD0"
 
 [[symbol]]
 addr = 0x001BFB27
@@ -1873,6 +2161,118 @@ note = "an entry 385 bytes into sys_jump_table_1cfca0 (0x001CFCA0), reached by t
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x001DB687
+name = "menu_model_edit_update_at_67"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 103 bytes into menu_model_edit_update (0x001DB620), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001DCE8D
+name = "menu_model_edit_update_at_186D"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 6253 bytes into menu_model_edit_update (0x001DB620), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E021D
+name = "menu_team_edit_init_at_D"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 13 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E0237
+name = "menu_team_edit_init_at_27"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 39 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E0241
+name = "menu_team_edit_init_at_31"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 49 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E025C
+name = "menu_team_edit_init_at_4C"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 76 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E02B9
+name = "menu_team_edit_init_at_A9"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 169 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E02DB
+name = "menu_team_edit_init_at_CB"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 203 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E02DC
+name = "menu_team_edit_init_at_CC"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 204 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E02E8
+name = "menu_team_edit_init_at_D8"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 216 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E02FD
+name = "menu_team_edit_init_at_ED"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 237 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E0300
+name = "menu_team_edit_init_at_F0"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 240 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E0304
+name = "menu_team_edit_init_at_F4"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 244 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x001E0333
+name = "menu_team_edit_init_at_123"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 291 bytes into menu_team_edit_init (0x001E0210), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
 addr = 0x001F01CA
 name = "gfx_texlist_load_timed_thunk"
 kind = "function"
@@ -1887,6 +2287,222 @@ kind = "function"
 tier = "exact"
 note = "an entry 198 bytes into ent_char_desc_apply_edit (0x001F3E60), reached by tail jumps"
 source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020577B
+name = "hud_count_panel_draw_c_at_25B_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 603 bytes into hud_count_panel_draw_c_guess (0x00205520), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00205780
+name = "hud_count_panel_draw_c_at_260_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 608 bytes into hud_count_panel_draw_c_guess (0x00205520), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00205888
+name = "hud_count_panel_draw_c_at_368_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 872 bytes into hud_count_panel_draw_c_guess (0x00205520), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020588C
+name = "hud_count_panel_draw_c_at_36C_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 876 bytes into hud_count_panel_draw_c_guess (0x00205520), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00205E00
+name = "hud_count_panel_draw_c_at_8E0_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 2272 bytes into hud_count_panel_draw_c_guess (0x00205520), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00206E6F
+name = "hud_count_panel_draw_a_at_1DF_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 479 bytes into hud_count_panel_draw_a_guess (0x00206C90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00206F66
+name = "hud_count_panel_draw_a_at_2D6_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 726 bytes into hud_count_panel_draw_a_guess (0x00206C90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00206F6B
+name = "hud_count_panel_draw_a_at_2DB_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 731 bytes into hud_count_panel_draw_a_guess (0x00206C90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002070A2
+name = "hud_count_panel_draw_a_at_412_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 1042 bytes into hud_count_panel_draw_a_guess (0x00206C90), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00207762
+name = "hud_count_panel_draw_b_at_412_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 1042 bytes into hud_count_panel_draw_b_guess (0x00207350), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002078A7
+name = "hud_count_panel_draw_b_at_557_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 1367 bytes into hud_count_panel_draw_b_guess (0x00207350), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00207F58
+name = "hud_count_panel_draw_b_at_C08_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 3080 bytes into hud_count_panel_draw_b_guess (0x00207350), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00207F59
+name = "hud_count_panel_draw_b_at_C09_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 3081 bytes into hud_count_panel_draw_b_guess (0x00207350), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002080A9
+name = "hud_count_panel_draw_b_at_D59_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 3417 bytes into hud_count_panel_draw_b_guess (0x00207350), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FA02
+name = "hud_vs_timer_draw_at_1E2"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 482 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FA59
+name = "hud_vs_timer_draw_at_239"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 569 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FA93
+name = "hud_vs_timer_draw_at_273"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 627 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FAB5
+name = "hud_vs_timer_draw_at_295"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 661 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FAF4
+name = "hud_vs_timer_draw_at_2D4"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 724 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FAFE
+name = "hud_vs_timer_draw_at_2DE"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 734 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FB00
+name = "hud_vs_timer_draw_at_2E0"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 736 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FB3F
+name = "hud_vs_timer_draw_at_31F"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 799 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FB6D
+name = "hud_vs_timer_draw_at_34D"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 845 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0020FBB0
+name = "hud_vs_timer_draw_at_390"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 912 bytes into hud_vs_timer_draw (0x0020F820), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0021101B
+name = "hud_vs_results_draw_at_5B_guess"
+kind = "function"
+tier = "guess"
+note = "guess: an entry 91 bytes into hud_vs_results_draw_guess (0x00210FC0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00219939
+name = "gfx_reflection_target_pass_at_169"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 361 bytes into gfx_reflection_target_pass (0x002197D0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0021C7E0
+name = "gfx_texture_swizzle_copy"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x00077170, neighbours 0.94 is gfx_texture_swizzle_copy there"
+source = "derive-names cross blinx1 0x00077170"
 
 [[symbol]]
 addr = 0x00284F80
@@ -2058,26 +2674,26 @@ source = "derive-names table"
 
 [[symbol]]
 addr = 0x0029F980
-name = "lib_adxt_stop_at_20"
+name = "ADXT_Stop_at_20"
 kind = "function"
 tier = "exact"
-note = "an entry 32 bytes into lib_adxt_stop (0x0029F960), reached by tail jumps"
+note = "an entry 32 bytes into ADXT_Stop (0x0029F960), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x0029F9BB
-name = "lib_adxt_stop_at_5B"
+name = "ADXT_Stop_at_5B"
 kind = "function"
 tier = "exact"
-note = "an entry 91 bytes into lib_adxt_stop (0x0029F960), reached by tail jumps"
+note = "an entry 91 bytes into ADXT_Stop (0x0029F960), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x0029F9C2
-name = "lib_adxt_stop_at_62"
+name = "ADXT_Stop_at_62"
 kind = "function"
 tier = "exact"
-note = "an entry 98 bytes into lib_adxt_stop (0x0029F960), reached by tail jumps"
+note = "an entry 98 bytes into ADXT_Stop (0x0029F960), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -2201,6 +2817,14 @@ note = "an entry 28 bytes into ADXT_GetOutVol (0x0029FDE0), reached by tail jump
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x0029FE09
+name = "ADXT_SetDefSvrFreq_at_9"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 9 bytes into ADXT_SetDefSvrFreq (0x0029FE00), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
 addr = 0x0029FE10
 name = "ADXT_SetSvrFreq"
 kind = "function"
@@ -2214,6 +2838,30 @@ name = "ADXT_SetSvrFreq_at_15"
 kind = "function"
 tier = "exact"
 note = "an entry 21 bytes into ADXT_SetSvrFreq (0x0029FE10), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0029FE38
+name = "ADXT_SetAutoRcvr_at_8"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 8 bytes into ADXT_SetAutoRcvr (0x0029FE30), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0029FE53
+name = "ADXT_ExecServer_at_13"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 19 bytes into ADXT_ExecServer (0x0029FE40), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x0029FE63
+name = "ADXT_ExecServer_at_23"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 35 bytes into ADXT_ExecServer (0x0029FE40), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -2234,74 +2882,74 @@ source = "derive-names alias"
 
 [[symbol]]
 addr = 0x0029FED6
-name = "lib_adxt_pause_at_6"
+name = "ADXT_Pause_at_6"
 kind = "function"
 tier = "exact"
-note = "an entry 6 bytes into lib_adxt_pause (0x0029FED0), reached by tail jumps"
+note = "an entry 6 bytes into ADXT_Pause (0x0029FED0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x0029FEE9
-name = "lib_adxt_pause_at_19"
+name = "ADXT_Pause_at_19"
 kind = "function"
 tier = "exact"
-note = "an entry 25 bytes into lib_adxt_pause (0x0029FED0), reached by tail jumps"
+note = "an entry 25 bytes into ADXT_Pause (0x0029FED0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x0029FF94
-name = "lib_adxt_pause_at_C4"
+name = "ADXT_Pause_at_C4"
 kind = "function"
 tier = "exact"
-note = "an entry 196 bytes into lib_adxt_pause (0x0029FED0), reached by tail jumps"
+note = "an entry 196 bytes into ADXT_Pause (0x0029FED0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A02E8
-name = "lib_heap_routine_at_8"
+name = "ADXT_Destroy_at_8"
 kind = "function"
 tier = "exact"
-note = "an entry 8 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 8 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A02FB
-name = "lib_heap_routine_at_1B"
+name = "ADXT_Destroy_at_1B"
 kind = "function"
 tier = "exact"
-note = "an entry 27 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 27 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A0301
-name = "lib_heap_routine_at_21"
+name = "ADXT_Destroy_at_21"
 kind = "function"
 tier = "exact"
-note = "an entry 33 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 33 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A0302
-name = "lib_heap_routine_at_22"
+name = "ADXT_Destroy_at_22"
 kind = "function"
 tier = "exact"
-note = "an entry 34 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 34 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A030A
-name = "lib_heap_routine_at_2A"
+name = "ADXT_Destroy_at_2A"
 kind = "function"
 tier = "exact"
-note = "an entry 42 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 42 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A030D
-name = "lib_heap_routine_at_2D"
+name = "ADXT_Destroy_at_2D"
 kind = "function"
 tier = "exact"
-note = "an entry 45 bytes into lib_heap_routine (0x002A02E0), reached by tail jumps"
+note = "an entry 45 bytes into ADXT_Destroy (0x002A02E0), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -2385,12 +3033,36 @@ note = "its error strings name ADXT_StartFname"
 source = "derive-names strings"
 
 [[symbol]]
+addr = 0x002A1520
+name = "LSC_ExecServer_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls LSC_ExecServer (0x002A3800), 3 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002A1540
+name = "ADXF_ExecServer_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls ADXF_ExecServer (0x002A7E90), 3 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
 addr = 0x002A1B10
-name = "d3d_block_until_vblank_thunk_thunk"
+name = "cri_d3d_block_until_vblank_thunk_thunk"
 kind = "function"
 tier = "exact"
-note = "jumps to d3d_block_until_vblank_thunk (0x002A1870)"
+note = "jumps to cri_d3d_block_until_vblank_thunk (0x002A1870)"
 source = "derive-names thunk"
+
+[[symbol]]
+addr = 0x002A1E10
+name = "ADXERR_CallErrFunc1_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls ADXERR_CallErrFunc1 (0x002A39B0), 5 instructions"
+source = "derive-names wrap"
 
 [[symbol]]
 addr = 0x002A21A0
@@ -2409,28 +3081,20 @@ note = "its error strings name adxstmf_stat_exec"
 source = "derive-names strings"
 
 [[symbol]]
-addr = 0x002A3450
-name = "mwRnaCreate_thunk"
-kind = "function"
-tier = "exact"
-note = "jumps to mwRnaCreate (0x002A5860)"
-source = "derive-names thunk"
-
-[[symbol]]
-addr = 0x002A34F0
-name = "mwRnaSetNumChan_thunk"
-kind = "function"
-tier = "exact"
-note = "jumps to mwRnaSetNumChan (0x002A54E0)"
-source = "derive-names thunk"
-
-[[symbol]]
 addr = 0x002A35B0
 name = "LSC_Create"
 kind = "function"
 tier = "exact"
 note = "its error strings name LSC_Create"
 source = "derive-names strings"
+
+[[symbol]]
+addr = 0x002A3AEC
+name = "ADXERR_ItoA2_at_2C"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 44 bytes into ADXERR_ItoA2 (0x002A3AC0), reached by tail jumps"
+source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002A41E0
@@ -2514,10 +3178,26 @@ source = "derive-names strings"
 
 [[symbol]]
 addr = 0x002A67A0
-name = "dsound_buffer_set_mix_bins_iface_wrap_wrap"
+name = "cri_dsound_buffer_set_mix_bins_iface_wrap_wrap"
 kind = "function"
 tier = "likely"
-note = "likely: only calls dsound_buffer_set_mix_bins_iface_wrap (0x002AB2C0), 8 instructions"
+note = "likely: only calls cri_dsound_buffer_set_mix_bins_iface_wrap (0x002AB2C0), 8 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002A67D0
+name = "ADXERR_CallErrFunc1_thunk"
+kind = "function"
+tier = "likely"
+note = "likely: jumps to ADXERR_CallErrFunc1 (0x002A39B0)"
+source = "derive-names thunk"
+
+[[symbol]]
+addr = 0x002A7570
+name = "svm_unlock_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls svm_unlock (0x002A7500), 4 instructions"
 source = "derive-names wrap"
 
 [[symbol]]
@@ -2562,7 +3242,7 @@ source = "derive-names strings"
 
 [[symbol]]
 addr = 0x002A8A30
-name = "xapi_close_handle_wrap"
+name = "cri_xapi_close_handle_wrap"
 kind = "function"
 tier = "likely"
 note = "likely: only calls xapi_close_handle (0x002981FA), 12 instructions"
@@ -2578,7 +3258,7 @@ source = "derive-names strings"
 
 [[symbol]]
 addr = 0x002A9070
-name = "aullshr_wrap"
+name = "cri_aullshr_wrap"
 kind = "function"
 tier = "likely"
 note = "likely: only calls aullshr (0x002D5E80), 5 instructions"
@@ -2665,6 +3345,14 @@ note = "its error strings name cvFsAddDev"
 source = "derive-names strings"
 
 [[symbol]]
+addr = 0x002AA050
+name = "SVM_Lock_thunk"
+kind = "function"
+tier = "likely"
+note = "likely: jumps to SVM_Lock (0x002A7260)"
+source = "derive-names thunk"
+
+[[symbol]]
 addr = 0x002AA0A0
 name = "mfci_get_adr_size"
 kind = "function"
@@ -2698,7 +3386,7 @@ source = "derive-names strings"
 
 [[symbol]]
 addr = 0x002AB2C0
-name = "dsound_buffer_set_mix_bins_iface_wrap"
+name = "cri_dsound_buffer_set_mix_bins_iface_wrap"
 kind = "function"
 tier = "likely"
 note = "likely: only calls dsound_buffer_set_mix_bins_iface (0x00333346), 10 instructions"
@@ -2713,12 +3401,28 @@ note = "its error strings name ADXB_DecodeHeaderAdx"
 source = "derive-names strings"
 
 [[symbol]]
-addr = 0x002AC650
-name = "LSC_ExecServer"
+addr = 0x002AC630
+name = "SVM_Lock_thunk_thunk"
 kind = "function"
-tier = "exact"
-note = "its error strings name LSC_ExecServer"
-source = "derive-names strings"
+tier = "likely"
+note = "likely: jumps to SVM_Lock_thunk (0x002AA050)"
+source = "derive-names thunk"
+
+[[symbol]]
+addr = 0x002AC640
+name = "SVM_Unlock_thunk_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls SVM_Unlock_thunk (0x002BC2F0), 1 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002ACBF0
+name = "SVM_Lock_thunk_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls SVM_Lock_thunk (0x002AA050), 10 instructions"
+source = "derive-names wrap"
 
 [[symbol]]
 addr = 0x002AEE50
@@ -2799,6 +3503,46 @@ kind = "function"
 tier = "exact"
 note = "its error strings name MWSFCRE_SetSupplySj"
 source = "derive-names strings"
+
+[[symbol]]
+addr = 0x002AFDFB
+name = "mwsfcre_AttachPicUsrBuf_at_1B"
+kind = "function"
+tier = "exact"
+note = "an entry 27 bytes into mwsfcre_AttachPicUsrBuf (0x002AFDE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002AFDFE
+name = "mwsfcre_AttachPicUsrBuf_at_1E"
+kind = "function"
+tier = "exact"
+note = "an entry 30 bytes into mwsfcre_AttachPicUsrBuf (0x002AFDE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002AFE0E
+name = "mwsfcre_AttachPicUsrBuf_at_2E"
+kind = "function"
+tier = "exact"
+note = "an entry 46 bytes into mwsfcre_AttachPicUsrBuf (0x002AFDE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002AFE28
+name = "mwsfcre_AttachPicUsrBuf_at_48"
+kind = "function"
+tier = "exact"
+note = "an entry 72 bytes into mwsfcre_AttachPicUsrBuf (0x002AFDE0), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x002AFE30
+name = "mwsfcre_AttachPicUsrBuf_at_50"
+kind = "function"
+tier = "exact"
+note = "an entry 80 bytes into mwsfcre_AttachPicUsrBuf (0x002AFDE0), reached by tail jumps"
+source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002AFE40
@@ -2945,6 +3689,22 @@ note = "its error strings name mwPlySetLpFlg"
 source = "derive-names strings"
 
 [[symbol]]
+addr = 0x002B1260
+name = "LSC_GetStat_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls LSC_GetStat (0x002A3830), 9 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002B1280
+name = "LSC_SetFlowLimit_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls LSC_SetFlowLimit (0x002A3870), 7 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
 addr = 0x002B12A0
 name = "mwPlyLinkStm"
 kind = "function"
@@ -2967,6 +3727,14 @@ kind = "function"
 tier = "exact"
 note = "its error strings name mwPlyStartFnameLp"
 source = "derive-names strings"
+
+[[symbol]]
+addr = 0x002B1490
+name = "svm_unlock_wrap_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls svm_unlock_wrap (0x002A7570), 1 instructions"
+source = "derive-names wrap"
 
 [[symbol]]
 addr = 0x002B1590
@@ -3098,10 +3866,18 @@ source = "derive-names wrap"
 
 [[symbol]]
 addr = 0x002B9A50
-name = "lib_heap_routine_wrap"
+name = "ADXT_Destroy_wrap"
 kind = "function"
 tier = "likely"
-note = "likely: only calls lib_heap_routine (0x002A02E0), 5 instructions"
+note = "likely: only calls ADXT_Destroy (0x002A02E0), 5 instructions"
+source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002B9A70
+name = "ADXT_Stop_wrap"
+kind = "function"
+tier = "likely"
+note = "likely: only calls ADXT_Stop (0x0029F960), 8 instructions"
 source = "derive-names wrap"
 
 [[symbol]]
@@ -3185,59 +3961,67 @@ note = "its error strings name mwPlyExecSvrHndl"
 source = "derive-names strings"
 
 [[symbol]]
+addr = 0x002BC2F0
+name = "SVM_Unlock_thunk"
+kind = "function"
+tier = "likely"
+note = "likely: jumps to SVM_Unlock (0x002A7560)"
+source = "derive-names thunk"
+
+[[symbol]]
 addr = 0x002D0458
-name = "fmv_decoder_callback_at_8"
+name = "cri_fmv_decoder_callback_at_8"
 kind = "function"
 tier = "exact"
-note = "an entry 8 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 8 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D045E
-name = "fmv_decoder_callback_at_E"
+name = "cri_fmv_decoder_callback_at_E"
 kind = "function"
 tier = "exact"
-note = "an entry 14 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 14 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D317F
-name = "fmv_decoder_callback_at_2D2F"
+name = "cri_fmv_decoder_callback_at_2D2F"
 kind = "function"
 tier = "exact"
-note = "an entry 11567 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 11567 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D3291
-name = "fmv_decoder_callback_at_2E41"
+name = "cri_fmv_decoder_callback_at_2E41"
 kind = "function"
 tier = "exact"
-note = "an entry 11841 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 11841 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D33D4
-name = "fmv_decoder_callback_at_2F84"
+name = "cri_fmv_decoder_callback_at_2F84"
 kind = "function"
 tier = "exact"
-note = "an entry 12164 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 12164 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D34C5
-name = "fmv_decoder_callback_at_3075"
+name = "cri_fmv_decoder_callback_at_3075"
 kind = "function"
 tier = "exact"
-note = "an entry 12405 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 12405 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
 addr = 0x002D34C6
-name = "fmv_decoder_callback_at_3076"
+name = "cri_fmv_decoder_callback_at_3076"
 kind = "function"
 tier = "exact"
-note = "an entry 12406 bytes into fmv_decoder_callback (0x002D0450), reached by tail jumps"
+note = "an entry 12406 bytes into cri_fmv_decoder_callback (0x002D0450), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]
@@ -3345,6 +4129,22 @@ note = "an entry 84 bytes into lib_crt_thread_start (0x002D702E), reached by tai
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x002D7842
+name = "lib_crt_output"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x001295CE, calls 1.00 is lib_crt_output there"
+source = "derive-names cross blinx1 0x001295CE"
+
+[[symbol]]
+addr = 0x002D83E0
+name = "lib_crt_woutput"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x0012B0F1, calls 1.00 is lib_crt_woutput there"
+source = "derive-names cross blinx1 0x0012B0F1"
+
+[[symbol]]
 addr = 0x002D9F9B
 name = "inconsistency_YAXXZ_at_1D"
 kind = "function"
@@ -3417,6 +4217,14 @@ note = "an entry 115 bytes into FrameUnwindToState (0x002DAD6E), reached by tail
 source = "derive-names alias"
 
 [[symbol]]
+addr = 0x002DD50F
+name = "lib_crt_fltout"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x0012E575, exact 1.00 is lib_crt_fltout there"
+source = "derive-names cross blinx1 0x0012E575"
+
+[[symbol]]
 addr = 0x002DD6CF
 name = "control87_002DD69D_wrap"
 kind = "function"
@@ -3447,6 +4255,14 @@ kind = "function"
 tier = "likely"
 note = "likely: only calls xapi_is_bad_code_ptr (0x002DE7BE), 11 instructions"
 source = "derive-names wrap"
+
+[[symbol]]
+addr = 0x002DDFC2
+name = "lib_crt_i10_output"
+kind = "function"
+tier = "likely"
+note = "likely: blinx1 match 0x0012FD8B, calls 0.96 is lib_crt_i10_output there"
+source = "derive-names cross blinx1 0x0012FD8B"
 
 [[symbol]]
 addr = 0x002DE73D
@@ -4006,6 +4822,14 @@ name = "dsound_move_entry_tail_list_at_1F"
 kind = "function"
 tier = "exact"
 note = "an entry 31 bytes into dsound_move_entry_tail_list (0x00334438), reached by tail jumps"
+source = "derive-names alias"
+
+[[symbol]]
+addr = 0x00340150
+name = "menu_garage_init_at_1100"
+kind = "function"
+tier = "likely"
+note = "likely: an entry 4352 bytes into menu_garage_init (0x0033F050), reached by tail jumps"
 source = "derive-names alias"
 
 [[symbol]]

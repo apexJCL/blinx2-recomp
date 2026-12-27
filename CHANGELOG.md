@@ -10,6 +10,72 @@ No release contains game data: you build the game from your own disc.
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-27
+
+**LAN co-op: play BLiNX 2's two-player mode with a friend on another
+machine on the same network.**
+
+- **LAN co-op:** two machines on the same local network play the
+  two-player mode together, each with its own screen and controller. A
+  Mac, a Windows PC and a Steam Deck play with each other in any mix.
+  Each machine runs the whole game; only the controller presses cross
+  the network. Guide: [Online co-op](https://github.com/apexJCL/blinx2-recomp/wiki/Online-co-op) on the wiki.
+- **No addresses to type:** host from the menu's Netplay page, and the
+  other machine lists the hosts it finds on the network. Pick one, join.
+- **Input delay sets itself:** the session measures the link and adapts
+  the delay while you play.
+- **Your mods stay yours:** a mod that can't keep two games in step is
+  held off for that session only, with a note; your config is never
+  touched, and the next normal run has it back.
+- **Smooth sound in co-op:** when the pair runs below full speed, the
+  audio now stretches without changing pitch instead of stuttering.
+- **Your own picture:** each player keeps their own render scale, aspect
+  ratio and HUD layout, and with the same aspect ratio flares now hide
+  behind walls on both machines even at different render scales.
+- **A desync no longer freezes both games:** each one plays on alone, and
+  the session's saves are not copied back over yours.
+- This release plays over a local network only.
+- **Sharper above your screen's resolution:** a render scale larger than
+  the screen (4x and up on a 1440p monitor) used to sample the frame once
+  a pixel, so every scale past the screen's size showed the same jaggies,
+  only slower. The frame is now averaged down on Windows, macOS and Linux,
+  so the extra scale smooths the edges.
+
+### For developers
+
+- **Pins:** xboxrecomp-cli v0.31.0 and toolkit blinx2-v0.18.2, up from
+  v0.30.0 and blinx2-v0.18.1 (2026.12.4). gen/ regenerates on the next
+  build (the middleware names below).
+- **Names:** BLiNX 2's CRI blocks (ADX audio, Sofdec movies) are marked
+  as third-party with `[[pipeline.middleware]]`: unnamed functions there
+  read `cri_XXXXXXXX` in gen, CRI's own spellings stay bare (`ADXT_Create`)
+  and names of mine there carry `cri_`. CRI names come from the XBE's own
+  error strings and, as a names-only dictionary, RE4's CC0 symbol list.
+  197 new hand names and 15 renames, derived rows 502 -> 605; 3,419
+  functions named (was 3,119), 1,984 marked as CRI. gen changes in names
+  only.
+- **Co-op decisions:** lockstep over a deterministic run (only presses
+  cross the network; every byte of game memory agrees across Metal,
+  D3D11 and the Deck). LAN discovery (`net.discover`) and adaptive delay
+  (`net.delay_auto`) are on by default, exceptions to my opt-in rule: no
+  socket opens in normal play or goldens. Unsafe mods are held off for
+  the session's run rather than refused at the handshake. `det.pipe`
+  (the render half of a deterministic walk on its own thread) is opt-in:
+  a session never turns it on, and both players must set it alike;
+  `config.default.toml` lists it commented out. Internet play is not
+  part of this release.
+- **Toolkit blinx2-v0.18.2:** netplay LAN discovery and the session mod
+  hold-off; time-stretched session audio (WSOLA, bit-exact at tempo 1);
+  occlusion counts at guest resolution above 1x (`occ_grid`); the
+  occlusion settle budget follows `render.scale` (8 ms a 1x step, at most
+  32 ms); the present averages a shrunk frame (D3D11, Metal); `det.pipe`
+  and deterministic scheduling (direct wakes, one APU grant a step, the
+  deterministic threads on one CPU on Linux and Windows); Android asks
+  for a 60 Hz display mode and caps `render.scale` by memory.
+- **CLI v0.31.0:** `[[pipeline.middleware]]`, third-party ranges whose
+  functions read as the library's in gen; the new-game
+  `config.default.toml` carries `det.pipe`.
+
 ## [2026.12.4] - 2026-12-25
 
 **The cats keep their detailed models in split screen, plus a renderer fix and
@@ -882,7 +948,8 @@ blinx2-v0.3.1.
 - The game crashed once in stage 5-1 on macOS, after about 90 seconds;
   this is being investigated.
 
-[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.4...HEAD
+[Unreleased]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.5...HEAD
+[2026.12.5]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.4...v2026.12.5
 [2026.12.4]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.3...v2026.12.4
 [2026.12.3]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/apexJCL/blinx2-recomp/compare/v2026.12.1...v2026.12.2
